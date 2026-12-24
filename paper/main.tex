@@ -1,0 +1,694 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{geometry}
+\usepackage{url}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage[skip=6pt]{caption}
+
+\geometry{margin=1in}
+\setlength{\emergencystretch}{3em}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black,
+  pdftitle={Simultaneous Signed Assignments in a Four-Valued Modal Logic: Reduction, Countermodel Size, and Complexity},
+  pdfauthor={Thomas Santori},
+  pdfsubject={Preprint, December 2026},
+  pdfkeywords={four-valued modal logic, Belnap-Dunn semantics, simultaneous assignments, dynamic epistemic logic, countermodel size, PSPACE-completeness}
+}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\newtheorem{lemma}{Lemma}
+\newtheorem{corollary}{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+
+\newcommand{\FOUR}{\mathsf{FOUR}}
+\newcommand{\Tval}{\mathbf{T}}
+\newcommand{\Fval}{\mathbf{F}}
+\newcommand{\Bval}{\mathbf{B}}
+\newcommand{\Nval}{\mathbf{N}}
+\newcommand{\PFVEL}{\mathsf{P\text{-}FVEL}}
+\newcommand{\Mod}{\mathcal{M}}
+\newcommand{\doi}[1]{DOI: \href{https://doi.org/#1}{\nolinkurl{#1}}}
+
+\title{\textbf{Simultaneous Signed Assignments\\
+in a Four-Valued Modal Logic:\\
+Reduction, Countermodel Size, and Complexity}}
+
+\author{
+  Thomas Santori \\
+  \small dac.\ consulting, Paris, France \\
+  \small \texttt{thomas@dac.consulting} \quad ORCID: \href{https://orcid.org/0009-0002-8132-7242}{\texttt{0009-0002-8132-7242}}
+}
+
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We study simultaneous signed assignments in a four-valued modal logic ($\PFVEL$) over arbitrary Kripke--Belnap frames. Actions preserve worlds and accessibility relations while reassigning positive support and negative refutation simultaneously via static postconditions, and both signs of the modal operator quantify universally over accessible worlds. This unanimity box is self-dual and yields identical consequence over arbitrary and serial frames. Signed reduction eliminates dynamic modalities and gives a one-action normal form without fresh atoms, at a possible exponential blowup in formula length. Translation into classical multimodal $K$ over doubled signed atoms yields a sound, complete, and decidable translation-defined test for finite-premise consequence. Using an environment-passing directed acyclic graph (DAG) translation of linear size $O(L)$ (where source length $L$ counts explicit postconditions at each occurrence), filtration bounds minimum countermodel size by $2^{O(L)}$. By contrast, the static fragment admits linear-size tree countermodels of at most $1+\#_K(\varphi)$ worlds and coNP-complete consequence. Our main result establishes a matching $2^{\Theta(L)}$ worst-case minimum countermodel size already with two atoms, one agent, and two fixed actions over serial frames; a second construction uses positive-only updates over four atoms, two agents, and three fixed actions. Combining Ladner-style recursion on the linear DAG with a quantified Boolean formula reduction extending the single-agent construction, we prove that finite-premise consequence is PSPACE-complete, with hardness already holding for one premise, two atoms, and one agent over arbitrary or serial frames. We also prove tight $2m|W|$ convergence bounds for finite-frame monotone iteration and accompany all finite instances with a reproducible Python verification suite.
+\end{abstract}
+
+\noindent\textbf{Keywords:} Four-valued modal logic, Belnap--Dunn semantics, Simultaneous assignments, Dynamic epistemic logic, Countermodel size, PSPACE-completeness.
+
+\section{Introduction}
+
+Four-valued Belnap--Dunn semantics~\cite{belnap1977useful,dunn1976intuitive} separates positive support from negative refutation, allowing propositions to be supported only ($\Tval$), refuted only ($\Fval$), both ($\Bval$), or neither ($\Nval$). Dynamic extensions of modal and epistemic logics over many-valued valuations have largely focused on world-restricting public announcements~\cite{rivieccio2014bilattice,santos2020four}, bilattice action models~\cite{bakhtiari2020bilattice}, dynamic programs~\cite{sedlar2016propositional}, or factual change with a single postcondition per atom in a three-valued paraconsistent logic~\cite{ongaratto2026dynamic}.
+
+This paper studies a dynamic four-valued modal logic, denoted $\PFVEL$, in which primitive actions perform \emph{simultaneous signed assignments} on a fixed Kripke--Belnap frame $(W,\{R_a\}_{a\in\mathrm{Ag}})$. Each action $\pi=(\sigma^+,\sigma^-)$ preserves worlds and accessibility relations while simultaneously reassigning both the positive valuation $V^+(p)$ and the negative valuation $V^-(p)$ via static modal postconditions $\sigma^+(p),\sigma^-(p)\in\mathcal{L}_0$ evaluated in the pre-action model. Both signs of the modal operator $K_a$ use universal quantification over $R_a$-successors ($\forall/\forall$ unanimity), the crisp single-relation case of the non-standard modality of B{\'i}lkov{\'a}, Frittella, and Kozhemiachenko~\cite{bilkova2023nonstandard}. Because this box is self-dual ($\neg K_a\neg\varphi$ and $K_a\varphi$ always have the same four-valued evaluation), the language has no separate possibility operator, and $K_a$ is read as a unanimity modality rather than a strong epistemic operator.
+
+The defendable novelty of the paper lies in the combination of signed simultaneous postconditions (with separate support and refutation) over Kripke--Belnap models with a tight $2^{\Theta(L)}$ countermodel-size bound achieved at linear source length over a fixed tiny signature (two atoms, one agent, two fixed actions), contrasted directly with the linear countermodel property and coNP-completeness of the static fragment, and extended to exact PSPACE-completeness.
+
+\paragraph{Contributions and scope.}
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{Semantics, signed reduction, and the static fragment (Sections~\ref{sec:syntax}--\ref{sec:reduction}).} We show that $\forall/\forall$ unanimity makes consequence identical over arbitrary and serial frames via one-world serial completion (Remark~\ref{rem:box}), and verify paraconsistency and non-trivial paracompleteness (Lemma~\ref{lem:para}). Total signed reductions $r_+,r_-:\mathcal{L}_{\mathrm{dyn}}\to\mathcal{L}_0$ eliminate dynamic modalities, yield a one-action normal form $[\pi_\varphi]p$ without fresh atoms (possibly exponentially longer), and compose with vocabulary doubling into classical multimodal $K$ to give a sound, complete, and decidable translation-defined test for finite-premise consequence without an internal proof calculus (Theorem~\ref{thm:completeness}(i)--(ii)). An environment-passing DAG translation produces $O(L)$ distinct subformulas and $O(L)$ modal depth, bounding minimum countermodels by $2^{O(L)}$ worlds (Theorem~\ref{thm:completeness}(iii)). In sharp contrast, the static fragment $\mathcal{L}_0$ admits tree countermodels of at most $1+\#_K(\varphi)$ worlds (at most $2+\#_K(\varphi)$ on serial frames) and has coNP-complete consequence (Proposition~\ref{prop:static-linear}).
+  \item \textbf{Tight exponential countermodel size (Section~\ref{sec:lower}).} Our main result (Theorem~\ref{thm:single-agent-lower}) proves that over arbitrary or serial Kripke--Belnap frames with two atoms and one agent, invalid single-premise consequences of source length $\Theta(n)$ using two fixed constant-size actions force every countermodel to have at least $2^n$ worlds, witnessed by serial models of $2^{n+1}-1$ worlds. Together with Theorem~\ref{thm:completeness}(iii), the worst-case minimum countermodel size is $2^{\Theta(L)}$. Proposition~\ref{prop:pos-only-lower} gives a second $2^{\Omega(L)}$ family modifying only positive components over four atoms, two agents, and three fixed actions.
+  \item \textbf{PSPACE-completeness (Section~\ref{sec:pspace}).} Theorem~\ref{thm:pspace} establishes that deciding finite-premise consequence $\Gamma\models^+\varphi$ in $\PFVEL$ is PSPACE-complete in source length $L$: membership follows from Ladner-style depth-first search directly over the $O(L)$ node indices of the shared DAG (avoiding exponential unfolding), and hardness follows by extending Theorem~\ref{thm:single-agent-lower} to a quantified Boolean formula reduction using one premise, two atoms, and one agent over arbitrary or serial frames.
+  \item \textbf{Finite-frame monotone iteration and executable verification (Section~\ref{sec:monotone}).} Proposition~\ref{prop:frame-monotone} shows that fixed static actions induce knowledge-monotone operators on finite frames that stabilize from the all-$\Nval$ valuation in at most $2m|W|$ steps (tight for all $m,|W|\ge 1$), from all-$\Bval$ in $0$ steps on all frames, and from all-$\Nval$ in $0$ steps on serial frames; Remark~\ref{rem:accum} characterizes when unanimity accumulation matches pointwise local accumulation. A dependency-free Python suite (\path{src/pfvel_verifier.py}) tests finite instances of every theorem and proposition with zero failures as regression checks alongside the proofs.
+\end{enumerate}
+
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Belnap--Dunn modal logics and vocabulary doubling.}
+Dunn~\cite{dunn1976intuitive} introduced relational semantics for First-Degree Entailment (FDE), and Belnap~\cite{belnap1977useful} gave its four-valued informational reading over $\FOUR=\{\Tval,\Fval,\Bval,\Nval\}$; Ginsberg~\cite{ginsberg1988multivalued} and Fitting~\cite{fitting1991bilattices} developed the associated bilattice orders, including the knowledge order $\le_k$ used in Section~\ref{sec:monotone}. Standard modal extensions such as $\mathsf{K}_{\mathrm{FDE}}$~\cite{priest2008manyvalued} and $\mathsf{BK}$~\cite{odintsov2010modal} interpret the box with a $\forall/\exists$ clause (universal support, existential refutation). By contrast, the $\forall/\forall$ unanimity box studied here is not new: it is the crisp, $\{0,1\}$-valued single-relation specialization of the non-standard modality of B{\'i}lkov{\'a}, Frittella, and Kozhemiachenko~\cite{bilkova2023nonstandard}, which takes the infimum of both positive and negative support over accessible states. Reducing four-valued modal semantics to classical modal syntax via doubled signed atoms $\{p^+,p^-\}$ is likewise an established technique: see Odintsov and Speranski~\cite{odintsov2016lattice} and Speranski~\cite{speranski2022modal} for Belnapian modal logics, Grefenshtein and Speranski~\cite[\S 9, Lem.~9.2]{grefenshtein2024quantified} for a quantified version, and Ma, Hitzler, and Lin~\cite[\S 4]{ma2007algorithms} for four-valued description logic.
+
+\paragraph{Public assignments, reduction axioms, and succinctness.}
+In classical dynamic epistemic logic, van Ditmarsch, van der Hoek, and Kooi~\cite{vanditmarsch2005assignments} introduced ontic assignments preserving $(W,\{R_a\})$ (discussing concurrent multiple assignment in \S 4), and reduction axioms for ontic and epistemic change are standard~\cite{vanbenthem2006logics,vanditmarsch2008semantic}. Simultaneous public assignments over equivalence relations are formalized by van Ditmarsch, Herzig, and de Lima~\cite[\S\S 2.1--2.2]{vanditmarsch2012complexity}. Context-passing translations achieving a linear count of relevant context--subformula pairs go back to Lutz~\cite[Lem.~6]{lutz2006complexity} for public announcements; van Ditmarsch et al.~\cite[\S\S 4--5, esp.\ Def.~8, Prop.~9, and Thm.~23]{vanditmarsch2012complexity} adapt them to public assignments in the assignment-only fragment ELA and prove PSPACE-completeness of multi-agent public announcement logic with assignments (PALA), while their Example~7 exhibits an exponential formula blowup under iterated assignments closely related to the duplication witness discussed in Section~\ref{sec:reduction}. In classical modal logic $K$, exponentially large models are already forced by static formulas of quadratic length over a growing set of atoms~\cite[Prop.~6.5]{halpern1992guide}; our Theorem~\ref{thm:single-agent-lower} achieves $2^{\Omega(L)}$ at linear source length over a fixed two-atom, one-agent signature, and Theorem~\ref{thm:pspace} adapts Ladner's depth-first algorithm~\cite{ladner1977computational} (and its multimodal extension~\cite{halpern1992guide}) directly to the shared DAG.
+
+\paragraph{Dynamic many-valued and paraconsistent logics.}
+Table~\ref{tab:del_compare} situates $\PFVEL$ among related frameworks. Ferm{\"u}ller, Moser, and Zach~\cite{fermuller2001tableaux} give tableaux for single-atom database updates, including a Belnapian variant. Sedl{\'a}r~\cite{sedlar2016propositional} studies Belnapian propositional dynamic logic over structured programs. Rivieccio~\cite{rivieccio2014bilattice} and Santos~\cite[\S 5]{santos2020four} formalize bilattice and four-valued public announcement logic (FVPAL), where announcements restrict worlds and relations while preserving valuations on surviving states; Santos~\cite[\S\S 2.2--2.3]{santos2020four} builds on the $\forall/\exists$ box of $\mathsf{K}_{\mathrm{FDE}}$ and $\mathsf{BK}$ with classical negation, and briefly considers world-wide truth/falsity-toggling actions in \S 7. Bakhtiari, van Ditmarsch, and Rivieccio~\cite{bakhtiari2020bilattice} define bilattice epistemic action logic (BEAK) via product updates inheriting valuations from source worlds. Most recently, Ongaratto and van Ditmarsch~\cite{ongaratto2026dynamic} add factual change to an epistemic extension of the three-valued paraconsistent logic $\mathsf{LFI1}$ ($\mathsf{UMLFI1}$), with product updates and a single postcondition per atom. $\PFVEL$ keeps $(W,\{R_a\})$ fixed, assigns positive and negative supports separately and simultaneously via static postconditions, and uses the $\forall/\forall$ unanimity box.
+
+\begin{table}[t]
+\centering
+\caption{Comparison of dynamic modal and epistemic frameworks on worlds $W$, relations $R_a$, modal clause, and atomic fact reassignment.}
+\label{tab:del_compare}
+\footnotesize
+\setlength{\tabcolsep}{3.0pt}
+\begin{tabular}{lllll}
+\toprule
+\textbf{Framework} & \textbf{Truth values} & \textbf{Changes $W$?} & \textbf{Changes $R_a$?} & \textbf{Reassigns facts?} \\
+\midrule
+Public assign.~\cite{vanditmarsch2005assignments,vanditmarsch2012complexity} & Classical $\{0,1\}$ & No & No & Yes (simultaneous in~\cite{vanditmarsch2012complexity}) \\
+Santos FVPAL~\cite[\S 5]{santos2020four} & $\FOUR$ ($\forall/\exists$ box) & Yes (announce) & Yes (restrict) & No (restricted to surviving) \\
+BEAK~\cite{bakhtiari2020bilattice} & Bilattice & Yes (product) & Yes (product) & No (inherited on pairs) \\
+$\mathsf{UMLFI1}$~\cite{ongaratto2026dynamic} & Three values & Yes (product) & Yes (product) & Yes (one postcondition) \\
+$\PFVEL$ (this work) & $\FOUR$ ($\forall/\forall$ box) & No & No & Yes (simultaneous $V^+, V^-$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Syntax and Unanimity Semantics}
+\label{sec:syntax}
+
+Write $\FOUR=\{0,1\}^2$ with $\Nval=(0,0)$ (neither supported nor refuted), $\Tval=(1,0)$ (supported only), $\Fval=(0,1)$ (refuted only), and $\Bval=(1,1)$ (both supported and refuted).
+
+\begin{definition}[Syntax and Semantics of $\PFVEL$]
+\label{def:pfvel}
+Fix non-empty sets of propositional atoms $\Phi$ and agents $\mathrm{Ag}$. The static language $\mathcal{L}_0$ and dynamic language $\mathcal{L}_{\mathrm{dyn}}$ are generated by
+\begin{align*}
+  \mathcal{L}_0:\quad &\psi ::= p \mid \neg\psi \mid \psi\wedge\psi' \mid \psi\vee\psi' \mid K_a\psi, \\
+  \mathcal{L}_{\mathrm{dyn}}:\quad &\varphi ::= p \mid \neg\varphi \mid \varphi\wedge\varphi' \mid \varphi\vee\varphi' \mid K_a\varphi \mid [\pi]\varphi,
+\end{align*}
+for $p\in\Phi$ and $a\in\mathrm{Ag}$, where a \emph{signed simultaneous assignment} $\pi=(\sigma^+,\sigma^-)$ consists of functions $\sigma^+,\sigma^-:\Phi\to\mathcal{L}_0$ agreeing with the defaults $\sigma^+(p)=p$ and $\sigma^-(p)=\neg p$ on all but finitely many atoms. For any finite premise set $\Gamma\subseteq\mathcal{L}_{\mathrm{dyn}}$ and conclusion $\varphi\in\mathcal{L}_{\mathrm{dyn}}$, the \emph{source length} $L$ of $(\Gamma,\varphi)$ is the total syntactic size of all formulas in $\Gamma\cup\{\varphi\}$, counting every explicit (non-default) postcondition $\sigma^\pm(p)$ at every syntactic occurrence of an action $[\pi]$ (even when an action name is abbreviated in prose).
+
+A \emph{Kripke--Belnap model} is a tuple $\Mod=(W,\{R_a\}_{a\in\mathrm{Ag}},V^+,V^-)$ with $W\ne\varnothing$, arbitrary accessibility relations $R_a\subseteq W^2$, and valuation maps $V^+,V^-:\Phi\to\mathcal{P}(W)$. A frame $(W,\{R_a\})$ is \emph{serial} if $R_a(w)=\{u\in W\mid (w,u)\in R_a\}\ne\varnothing$ for all $a\in\mathrm{Ag}$ and $w\in W$. Dual satisfaction relations $\models^+$ (support) and $\models^-$ (refutation) are defined by
+\begin{align*}
+  \Mod,w\models^+ p &\iff w\in V^+(p), &
+  \Mod,w\models^- p &\iff w\in V^-(p), \\
+  \Mod,w\models^+ \neg\varphi &\iff \Mod,w\models^-\varphi, &
+  \Mod,w\models^- \neg\varphi &\iff \Mod,w\models^+\varphi,
+\end{align*}
+and for binary connectives and $K_a$:
+\begin{align*}
+  \Mod,w\models^+ \varphi\wedge\psi &\iff \Mod,w\models^+\varphi \text{ and } \Mod,w\models^+\psi, \\
+  \Mod,w\models^- \varphi\wedge\psi &\iff \Mod,w\models^-\varphi \text{ or } \Mod,w\models^-\psi, \\
+  \Mod,w\models^+ \varphi\vee\psi &\iff \Mod,w\models^+\varphi \text{ or } \Mod,w\models^+\psi, \\
+  \Mod,w\models^- \varphi\vee\psi &\iff \Mod,w\models^-\varphi \text{ and } \Mod,w\models^-\psi, \\
+  \Mod,w\models^+ K_a\varphi &\iff \forall u\in R_a(w),\;\Mod,u\models^+\varphi, \\
+  \Mod,w\models^- K_a\varphi &\iff \forall u\in R_a(w),\;\Mod,u\models^-\varphi.
+\end{align*}
+Applying $\pi=(\sigma^+,\sigma^-)$ yields $\Mod^\pi=(W,\{R_a\}_{a\in\mathrm{Ag}},V^{\pi,+},V^{\pi,-})$ with
+\[
+  V^{\pi,+}(p) = \{w\in W \mid \Mod,w\models^+ \sigma^+(p)\}, \qquad
+  V^{\pi,-}(p) = \{w\in W \mid \Mod,w\models^+ \sigma^-(p)\},
+\]
+both evaluated in the pre-action model $\Mod$, and $\Mod,w\models^s [\pi]\varphi \iff \Mod^\pi,w\models^s\varphi$ for $s\in\{+,-\}$. We write $\mathrm{val}_4(\Mod,w,\varphi)=(\mathbf{1}[\Mod,w\models^+\varphi],\mathbf{1}[\Mod,w\models^-\varphi])\in\FOUR$. Local semantic consequence $\Gamma\models^+\varphi$ (for finite $\Gamma\subseteq\mathcal{L}_{\mathrm{dyn}}$) holds iff for every Kripke--Belnap model $\Mod$ and world $w\in W$, $(\forall\gamma\in\Gamma,\;\Mod,w\models^+\gamma)$ implies $\Mod,w\models^+\varphi$ (designated values $\{\Tval,\Bval\}$). We write $\Gamma\models^+_{\mathrm{ser}}\varphi$ when restricting to serial frames.
+\end{definition}
+
+\begin{remark}[Self-Duality, Empty Validity, and Serial Completion]
+\label{rem:box}
+Four consequences of Definition~\ref{def:pfvel} delimit the modal semantics:
+\begin{enumerate}[label=(\alph*),leftmargin=1.8em]
+  \item \emph{Contrast with $\forall/\exists$ boxes.} Under the $\forall/\forall$ unanimity clause (a crisp specialization of~\cite{bilkova2023nonstandard}), if $w$ has two $R_a$-successors where $p$ takes $\Tval$ and $\Fval$, then $K_a p$ evaluates to $\Nval$, whereas $\mathsf{K}_{\mathrm{FDE}}$~\cite{priest2008manyvalued}, $\mathsf{BK}$~\cite{odintsov2010modal}, and Santos~\cite[\S\S 2.2--2.3]{santos2020four} evaluate $K_a p$ to $\Fval$. At a dead end ($R_a(w)=\varnothing$), $K_a p$ evaluates to $\Bval$ under $\forall/\forall$ versus $\Tval$ under $\forall/\exists$.
+  \item \emph{Self-duality and modal reading.} For every $\Mod,w$ and $\varphi\in\mathcal{L}_{\mathrm{dyn}}$, $\Mod,w\models^+ \neg K_a\neg\varphi \iff \Mod,w\models^- K_a\neg\varphi \iff \forall u\in R_a(w),\;\Mod,u\models^-\neg\varphi \iff \Mod,w\models^+ K_a\varphi$, and symmetrically for $\models^-$. Hence $\neg K_a\neg\varphi$ and $K_a\varphi$ always receive the same value in $\FOUR$: the language has no separate possibility operator. Moreover, because $R_a$ is arbitrary, $K_a$ is non-factive unless reflexivity is imposed. Thus $K_a\varphi$ reports unanimous support and unanimous refutation across accessible worlds, not strong epistemic knowledge.
+  \item \emph{Empty validity and absence of unconditional toggles.} Because the language contains no truth constants, validity ($\varnothing\models^+\varphi$) is empty: on a reflexive singleton world with $V^+(p)=V^-(p)=\varnothing$ for all $p\in\Phi$, structural induction shows that every $\varphi\in\mathcal{L}_{\mathrm{dyn}}$ evaluates to $\Nval$ before and after every action. Symmetrically, on a reflexive singleton world with all atoms equal to $\Bval$, every $\varphi\in\mathcal{L}_{\mathrm{dyn}}$ evaluates to $\Bval$ before and after every action. Unlike the world-wide truth-toggling actions discussed in~\cite[\S 7]{santos2020four}, no constant-free action can force a valuation bit unconditionally to $1$ or unconditionally to $0$.
+  \item \emph{Coincidence of arbitrary-frame and serial-frame consequence.} Given any Kripke--Belnap model $\Mod=(W,\{R_a\},V^+,V^-)$, form its serial completion $\Mod'=(W\cup\{\top^*\},\{R'_a\},V'^{+},V'^{-})$ by adding a fresh reflexive world $\top^*\notin W$ with $R'_a(\top^*)=\{\top^*\}$, setting $R'_a(w)=R_a(w)$ when $R_a(w)\ne\varnothing$ and $R'_a(w)=\{\top^*\}$ when $R_a(w)=\varnothing$, and putting $\top^*\in V'^{+}(p)\cap V'^{-}(p)$ for all $p\in\Phi$ (keeping valuations on $W$ unchanged). Because $\top^*$ evaluates every static formula in $\mathcal{L}_0$ to $\Bval$, every action preserves all-$\Bval$ at $\top^*$, so $(\Mod')^\pi=(\Mod^\pi)'$. Structural induction on $\mathcal{L}_{\mathrm{dyn}}$ then shows that for every $w\in W$ and $\varphi\in\mathcal{L}_{\mathrm{dyn}}$, $\mathrm{val}_4(\Mod',w,\varphi)=\mathrm{val}_4(\Mod,w,\varphi)$ (at a dead end $R_a(w)=\varnothing$, both models give $\Bval$ for $K_a\varphi$). Consequently, $\Gamma\models^+\varphi \iff \Gamma\models^+_{\mathrm{ser}}\varphi$ for all finite $\Gamma\subseteq\mathcal{L}_{\mathrm{dyn}}$ and $\varphi\in\mathcal{L}_{\mathrm{dyn}}$, and every countermodel of size $m$ extends to a serial countermodel of size at most $m+1$.
+\end{enumerate}
+\end{remark}
+
+\begin{remark}[Semantic Epistemic Dependence]
+\label{rem:epdep}
+Let $R=\bigcup_{a\in\mathrm{Ag}} R_a$. An action $\pi$ exhibits \emph{semantic epistemic dependence} at world $w$ if two pointed models sharing the same frame and identical valuations at $w$ and at all worlds outside $\bigcup_{k\ge 1} R^k(w)\setminus\{w\}$ yield different post-action values at $w$ (mere syntactic occurrence of $K_a$ is insufficient, since $\sigma^+(p)=p\vee(p\wedge K_a q)$ is the identity by absorption). For example, under the unanimity flip $\sigma^+(p)=K_a\neg p$, $\sigma^-(p)=K_a p$ on two worlds $w,u$ with $R_a(w)=\{u\}$ and $p=\Nval$ at $w$, setting $p=\Tval$ at $u$ sends $p$ at $w$ to $\Fval$, whereas setting $p=\Fval$ at $u$ sends $p$ at $w$ to $\Tval$.
+\end{remark}
+
+\begin{lemma}[Paraconsistency and Non-Trivial Paracompleteness]
+\label{lem:para}
+Assume $|\Phi|\ge 2$ with distinct atoms $p,q\in\Phi$. Then $\PFVEL$ is paraconsistent ($\{p,\neg p\}\not\models^+ q$) and paracomplete ($\{q\}\not\models^+ p\vee\neg p$, with worlds where neither $p$ nor $\neg p$ is supported).
+\end{lemma}
+
+\begin{proof}
+Take a reflexive singleton $W=\{w_0\}$, $R_a=\{(w_0,w_0)\}$ for all $a\in\mathrm{Ag}$. For paraconsistency, set $p=\Bval$ and $q=\Fval$ at $w_0$: then $\Mod,w_0\models^+ p$ and $\Mod,w_0\models^+\neg p$, while $\Mod,w_0\not\models^+ q$. For paracompleteness, set $p=\Nval$ and $q=\Tval$ at $w_0$: then $\Mod,w_0\models^+ q$, while $\Mod,w_0\not\models^+ p$, $\Mod,w_0\not\models^+\neg p$, and $\Mod,w_0\not\models^+ p\vee\neg p$. Note that the premise $q$ is essential: by Remark~\ref{rem:box}(c), $\varnothing\not\models^+ p\vee\neg p$ holds trivially for every formula in the language.
+\end{proof}
+
+\section{Signed Reduction, Normal Form, Completeness, and the Static Fragment}
+\label{sec:reduction}
+
+We now show that signed reductions eliminate dynamic modalities into $\mathcal{L}_0$, translate finite-premise consequence into classical multimodal $K$ with a $2^{O(L)}$ countermodel upper bound, and contrast this with linear-size countermodels and coNP-completeness for the static fragment $\mathcal{L}_0$.
+
+\begin{theorem}[Signed Reduction, Normal Form, Translation Completeness, and $2^{O(L)}$ Filtration]
+\label{thm:completeness}
+Define total signed translations $r_+,r_-:\mathcal{L}_{\mathrm{dyn}}\to\mathcal{L}_0$ (leaving static postconditions verbatim) by
+\begin{align*}
+  r_+(p) &= p, & r_-(p) &= \neg p, \\
+  r_+(\neg\varphi) &= r_-(\varphi), & r_-(\neg\varphi) &= r_+(\varphi), \\
+  r_+(\varphi\wedge\psi) &= r_+(\varphi)\wedge r_+(\psi), & r_-(\varphi\wedge\psi) &= r_-(\varphi)\vee r_-(\psi), \\
+  r_+(\varphi\vee\psi) &= r_+(\varphi)\vee r_+(\psi), & r_-(\varphi\vee\psi) &= r_-(\varphi)\wedge r_-(\psi), \\
+  r_+(K_a\varphi) &= K_a\,r_+(\varphi), & r_-(K_a\varphi) &= K_a\,r_-(\varphi), \\
+  r_+([\pi]p) &= \sigma^+(p), & r_-([\pi]p) &= \sigma^-(p), \\
+  r_+([\pi]\neg\varphi) &= r_-([\pi]\varphi), & r_-([\pi]\neg\varphi) &= r_+([\pi]\varphi), \\
+  r_+([\pi]K_a\varphi) &= K_a\,r_+([\pi]\varphi), & r_-([\pi]K_a\varphi) &= K_a\,r_-([\pi]\varphi),
+\end{align*}
+together with the binary dynamic and nested clauses
+\begin{align*}
+  r_+([\pi](\varphi\wedge\psi)) &= r_+([\pi]\varphi)\wedge r_+([\pi]\psi), &
+  r_-([\pi](\varphi\wedge\psi)) &= r_-([\pi]\varphi)\vee r_-([\pi]\psi), \\
+  r_+([\pi](\varphi\vee\psi)) &= r_+([\pi]\varphi)\vee r_+([\pi]\psi), &
+  r_-([\pi](\varphi\vee\psi)) &= r_-([\pi]\varphi)\wedge r_-([\pi]\psi), \\
+  r_+([\pi_1][\pi_2]\varphi) &= r_+([\pi_1]r_+([\pi_2]\varphi)), &
+  r_-([\pi_1][\pi_2]\varphi) &= r_+([\pi_1]r_-([\pi_2]\varphi)).
+\end{align*}
+Then:
+\begin{enumerate}[label=(\roman*),leftmargin=1.8em]
+  \item \emph{Signed reduction, static separation, and one-action normal form.} For every $\Mod$, $w\in W$, and $\varphi\in\mathcal{L}_{\mathrm{dyn}}$, $r_+(\varphi),r_-(\varphi)\in\mathcal{L}_0$ and both right-hand sides are read in positive support:
+  \[
+    \Mod,w\models^+\varphi \iff \Mod,w\models^+ r_+(\varphi)
+    \qquad\text{and}\qquad
+    \Mod,w\models^-\varphi \iff \Mod,w\models^+ r_-(\varphi).
+  \]
+  No single static formula $\psi\in\mathcal{L}_0$ reproduces both signs of $[J]p$ for $J(p)=(p,p)$ on all models. Conversely, for any fixed $p\in\Phi$, every $\varphi\in\mathcal{L}_{\mathrm{dyn}}$ has a one-action normal form $[\pi_\varphi]p$ reproducing both signs of $\varphi$ across all models and worlds without fresh atoms (where $\pi_\varphi$ assigns $(r_+(\varphi),r_-(\varphi))$ to $p$ and defaults elsewhere), though unfolded postconditions may be exponentially larger than $\varphi$.
+  \item \emph{Translation completeness and decidability.} Let $\mathcal{L}_K$ be classical multimodal logic $K$ over independent signed atoms $\{p^+,p^-\}_{p\in\Phi}$~\cite{blackburn2007modal}. Define $t_\pm:\mathcal{L}_0\to\mathcal{L}_K$ by $t_\pm(p)=p^\pm$, $t_\pm(\neg\psi)=t_\mp(\psi)$, $t_+(\psi_1\wedge\psi_2)=t_+(\psi_1)\wedge t_+(\psi_2)$, $t_-(\psi_1\wedge\psi_2)=t_-(\psi_1)\vee t_-(\psi_2)$ (dually for $\vee$), and $t_\pm(K_a\psi)=\Box_a t_\pm(\psi)$, and set $T_s(\varphi)=t_+(r_s(\varphi))\in\mathcal{L}_K$. Bijecting Kripke--Belnap models $\Mod=(W,\{R_a\},V^+,V^-)$ with classical $\mathcal{L}_K$-models $\Mod^K=(W,\{R_a\},V)$ via $V(p^\pm)=V^\pm(p)$ yields $\Mod,w\models^s\varphi \iff \Mod^K,w\models_K T_s(\varphi)$ and $(\Mod^\pi)^K=(\Mod^K)^{\widehat{\pi}}$, where $\widehat{\pi}$ is the simultaneous classical public multiple assignment $p^+\leftarrow t_+(\sigma^+(p))$, $p^-\leftarrow t_+(\sigma^-(p))$~\cite[\S\S 2.1--2.2]{vanditmarsch2012complexity}. Defining consequence via classical $K$ derivability,
+  \[
+    \Gamma \vdash_{\mathrm{dyn}} \varphi \iff \vdash_K \Big(\bigwedge_{\gamma\in\Gamma} T_+(\gamma)\Big) \to T_+(\varphi)
+  \]
+  (with empty conjunction $\top$), is sound, complete, and decidable for $\Gamma\models^+\varphi$ (and for $\Gamma\models^+_{\mathrm{ser}}\varphi$) over arbitrary (and serial) Kripke--Belnap frames. We do not present an internal Hilbert or Gentzen proof system for $\PFVEL$.
+  \item \emph{Linear DAG translation and $2^{O(L)}$ countermodel bound.} For every finite $\Gamma\subseteq\mathcal{L}_{\mathrm{dyn}}$ and $\varphi\in\mathcal{L}_{\mathrm{dyn}}$ of total source length $L$, there is a shared DAG translation $G$ of $(\Gamma,\varphi)$ into positive $\mathcal{L}_K$-formulas with $O(L)$ nodes and modal depth $O(L)$ whose unfolding preserves satisfaction identically. Consequently, every invalid finite-premise consequence admits a Kripke--Belnap countermodel (and a serial countermodel) with at most $2^{O(L)}$ worlds.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) Induct simultaneously on termination, membership in $\mathcal{L}_0$, and semantic equivalence uniformly over all $\Mod,w$, using the lexicographic measure $(d(\varphi),|\varphi|)$, where $d(\varphi)$ counts $[\pi]$ occurrences and $|\varphi|$ is syntax-tree size. Prefix-free clauses and pushing $[\pi]$ past $\neg,\wedge,\vee,K_a$ do not increase $d$ and strictly decrease $|\varphi|$; $[\pi]p$ terminates immediately in $\sigma^\pm(p)\in\mathcal{L}_0$; for $[\pi_1][\pi_2]\varphi$, $d([\pi_2]\varphi)<d([\pi_1][\pi_2]\varphi)$ yields $r_s([\pi_2]\varphi)\in\mathcal{L}_0$ ($d=0$), so $d([\pi_1]r_s([\pi_2]\varphi))=1<2\le d([\pi_1][\pi_2]\varphi)$.
+
+Semantic equivalence for prefix-free clauses and single-action clauses past $p,\neg,\wedge,\vee$ follows directly from Definition~\ref{def:pfvel}. For $[\pi]K_a\varphi$ and each $s\in\{+,-\}$, invariance of $R_a$ in $\Mod^\pi$ yields (including vacuously at dead ends)
+\[
+  \Mod,w\models^s[\pi]K_a\varphi
+  \iff \forall u\in R_a(w),\;\Mod,u\models^s[\pi]\varphi
+  \iff \Mod,w\models^+ K_a\,r_s([\pi]\varphi).
+\]
+For nested actions $[\pi_1][\pi_2]\varphi$ and each $s\in\{+,-\}$, applying the induction hypothesis first in $\Mod^{\pi_1}$ and then in $\Mod$ with outer sign $+$ gives
+\begin{align*}
+  \Mod,w\models^s[\pi_1][\pi_2]\varphi
+  &\iff \Mod^{\pi_1},w\models^s[\pi_2]\varphi \\
+  &\iff \Mod^{\pi_1},w\models^+ r_s([\pi_2]\varphi) \\
+  &\iff \Mod,w\models^+ r_+([\pi_1]r_s([\pi_2]\varphi)).
+\end{align*}
+Retaining the outer $r_+$ in the negative nested clause is essential because $r_-$ expresses refutation as a positive support condition: for two identity actions $I$ at a world with $p=\Tval$, $r_-([I][I]p)=r_+([I]\neg p)=\neg p$ rightly fails, whereas replacing outer $r_+$ with $r_-$ yields $r_-([I]\neg p)=p$, which erroneously holds.
+
+For static separation, on a reflexive singleton where every atom takes $\Tval$ or $\Fval$, structural induction shows every $\psi\in\mathcal{L}_0$ evaluates to $\Tval$ or $\Fval$ (each $K_a$ acts as the identity), whereas $[J]p$ evaluates to $\Bval$ when $p=\Tval$; notice also that $[J]p$ and $p$ agree on $\models^+$ while $\neg[J]p$ and $\neg p$ disagree, so positive-support equivalence is not a congruence under negation. For the one-action normal form, because $\pi_\varphi$ evaluates $(r_+(\varphi),r_-(\varphi))$ in $\Mod$ prior to updating $p$, we have $\Mod,w\models^s[\pi_\varphi]p \iff \Mod,w\models^+ r_s(\varphi) \iff \Mod,w\models^s\varphi$ even when $p$ occurs in $\varphi$. (This is the signed counterpart of the classical equivalence between $[p:=\varphi]p$ and $\varphi$.)
+
+(ii) Structural induction on $\mathcal{L}_0$ shows $\Mod,w\models^\pm\psi \iff \Mod^K,w\models_K t_\pm(\psi)$, so $(\Mod^\pi)^K=(\Mod^K)^{\widehat{\pi}}$ directly from Definition~\ref{def:pfvel}. Combining this with~(i) shows that $\Gamma\models^+\varphi$ iff $(\bigwedge_{\gamma\in\Gamma} T_+(\gamma))\to T_+(\varphi)$ is valid in classical multimodal $K$, establishing soundness, completeness, and decidability~\cite{blackburn2007modal}; equivalence with $\Gamma\models^+_{\mathrm{ser}}\varphi$ follows from Remark~\ref{rem:box}(d).
+
+(iii) Tree expansion via $T_+$ can blow up exponentially: for $[\pi]^k p$ with $\sigma^+(p)=p\wedge p$, $T_+([\pi]^k p)$ unfolds to $A_0=p^+$, $A_{i+1}=A_i\wedge A_i$, which has $2^{k+1}-1$ syntax-tree nodes ($8{,}191$ at $k=12$) yet only $k+1$ distinct subformulas ($13$ at $k=12$; cf.\ the classical assignment family in~\cite[Ex.~7]{vanditmarsch2012complexity}). Adapting the context-passing translations of Lutz~\cite[Lem.~6]{lutz2006complexity} and van Ditmarsch et al.~\cite[Def.~8, Prop.~9]{vanditmarsch2012complexity} to signed letters without introducing abbreviation atoms, we define an environment-passing DAG translation $C_s(\psi,\mu)$ into positive $\mathcal{L}_K$-nodes (built from signed leaves $p^\pm$, $\wedge$, $\vee$, and $\Box_a$):
+\begin{enumerate}[label=\arabic*.,leftmargin=1.8em]
+  \item An environment $\mu$ maps each signed letter $p^s$ to a DAG node, initialized lazily to $\mu_0(p^s)=p^s$. Translate $p$ at sign $s$ to $\mu(p^s)$; negation flips $s$; binary connectives follow the signed clauses of $t_\pm$; $K_a$ adds $\Box_a$ at the same sign.
+  \item At $[\pi]\psi$, compute $\mu'(p^s)=C_+(\sigma^s(p),\mu)$ simultaneously in the \emph{old} environment $\mu$ for each explicit postcondition of $\pi$ (both signs in positive support), keep unchanged entries, translate $\psi$ at the requested sign in $\mu'$, and restore $\mu$ for sibling branches.
+\end{enumerate}
+Fix any classical base model $\mathcal{N}=(W,\{R_a\},V)$ on $\{p^+,p^-\}_{p\in\Phi}$. For any environment $\mu$, define the Kripke--Belnap model $\Mod_\mu=(W,\{R_a\},V_\mu^+,V_\mu^-)$ on the same frame by
+\[
+  V_\mu^s(p) = \{w\in W \mid \mathcal{N},w \models_K \operatorname{unfold}(\mu(p^s))\}.
+\]
+Counting each explicit static postcondition as a syntactic child of its action node (matching our length definition $L$), structural induction on $\psi$, uniformly in $\mu$, $w$, and $s\in\{+,-\}$, yields the two-model semantic invariant
+\[
+  \mathcal{N},w \models_K \operatorname{unfold}(C_s(\psi,\mu))
+  \quad\Longleftrightarrow\quad
+  \Mod_\mu,w \models^s \psi.
+\]
+Indeed, at $[\pi]\psi$, applying the induction hypothesis at sign $+$ to every explicit postcondition in $\mu$ while retaining unchanged entries gives $\Mod_{\mu'}=(\Mod_\mu)^\pi$, after which the induction hypothesis for $\psi$ applies in $\mu'$; modal steps preserve $R_a$, and $(\Mod_{\mu_0})^K=\mathcal{N}$. Setting $U_+(\psi)=\operatorname{unfold}(C_+(\psi,\mu_0))$ for each $\gamma\in\Gamma$ and for $\varphi$, and forming
+\[
+  I_C = \Big(\bigwedge_{\gamma\in\Gamma} U_+(\gamma)\Big) \to U_+(\varphi), \qquad
+  n_C = |\operatorname{Sub}(I_C)|,
+\]
+$I_C$ is falsified at precisely the pointed models $\mathcal{N},w$ corresponding to countermodels of $\Gamma\models^+\varphi$. Each source operator or explicit-postcondition occurrence allocates $O(1)$ DAG nodes, so the reachable DAG $G$ has $N=O(L)$ nodes, modal depth at most $N=O(L)$, and $n_C\le N+O(|\Gamma|+1)=O(L)$. Filtering a countermodel of $I_C$ through $\operatorname{Sub}(I_C)$ relation by relation across agents $a\in\mathrm{Ag}$~\cite[Thms.~18--20]{blackburn2007modal} preserves falsity of $I_C$ and yields a countermodel with at most $2^{n_C}=2^{O(L)}$ worlds; furthermore, minimal filtration preserves seriality (if $(w,u)\in R_a$ then $([w],[u])\in R_a^f$), giving a serial countermodel of at most $2^{O(L)}$ worlds whenever one exists (or directly by Remark~\ref{rem:box}(d)).
+\end{proof}
+
+Before proving the matching exponential lower bound for $\mathcal{L}_{\mathrm{dyn}}$, we establish that the static fragment $\mathcal{L}_0$ exhibits no such blowup: every invalid static consequence admits a linear-size tree countermodel, and static consequence is coNP-complete. Thus both the exponential countermodel blowup (Section~\ref{sec:lower}) and the jump to PSPACE-completeness (Section~\ref{sec:pspace}) come entirely from signed dynamic assignments.
+
+\begin{proposition}[Linear Countermodels and coNP-Completeness for the Static Fragment $\mathcal{L}_0$]
+\label{prop:static-linear}
+Let $\Gamma\subseteq\mathcal{L}_0$ be finite and $\varphi\in\mathcal{L}_0$, and let $\#_K(\varphi)$ denote the number of occurrences of modal operators $K_a$ in $\varphi$.
+\begin{enumerate}[label=(\roman*),leftmargin=1.8em]
+  \item If $\Gamma\not\models^+\varphi$, there exists a finite tree Kripke--Belnap countermodel $\mathcal{T}$ of size $|W_{\mathcal{T}}|\le 1+\#_K(\varphi)\le |\varphi|$ (and a serial countermodel of size at most $2+\#_K(\varphi)$).
+  \item Deciding $\Gamma\models^+\varphi$ for finite $\Gamma\subseteq\mathcal{L}_0$ and $\varphi\in\mathcal{L}_0$ is coNP-complete (over arbitrary frames and over serial frames).
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(i) Let $\Mod,w_0$ witness $\Gamma\not\models^+\varphi$, and set $\mathcal{N}=\Mod^K$. Every formula in $t_+(\mathcal{L}_0)$ is a positive modal formula of $\mathcal{L}_K$ built solely from $\{p^+,p^-\}_{p\in\Phi}$, $\wedge$, $\vee$, and $\Box_a$ (no classical negation and no $\Diamond_a$), and structural induction on $\mathcal{L}_0$ gives $\#_\Box(t_+(\psi))=\#_\Box(t_-(\psi))=\#_K(\psi)$. We first record two standard facts about positive modal formulas $\psi$:
+\begin{itemize}[leftmargin=1.5em]
+  \item \emph{Homomorphism pullback:} If $h:W_{\mathcal{T}}\to W$ satisfies $(v,v')\in R_a^{\mathcal{T}}\Rightarrow (h(v),h(v'))\in R_a$ and $V_{\mathcal{T}}(p^s)=h^{-1}(V(p^s))$, then $\mathcal{N},h(v)\models_K\psi \Rightarrow \mathcal{T},v\models_K\psi$ (since $\Box_a$ quantifies universally over the smaller successor image $h(R_a^{\mathcal{T}}(v))\subseteq R_a(h(v))$).
+  \item \emph{Anti-monotonicity under edge addition:} If $W_0\subseteq W_1$, $R_a^0\subseteq R_a^1$ for all $a$, and $V_0(p^s)=V_1(p^s)\cap W_0$, then for every $v\in W_0$, $\mathcal{T}_0,v\not\models_K\psi \Rightarrow \mathcal{T}_1,v\not\models_K\psi$ (adding edges can only break universal quantification $\Box_a$).
+\end{itemize}
+Now for any $w\in W$ and positive $\chi$ with $\mathcal{N},w\not\models_K\chi$, construct a finite rooted tree $\mathcal{T}(w,\chi)$ with root $r$, agent-labeled edges, and homomorphism $h:W_{\mathcal{T}}\to W$ ($h(r)=w$, valuation pulled back via $h$) by structural induction on $\chi$, maintaining $|W_{\mathcal{T}}|\le 1+\#_\Box(\chi)$ and $\mathcal{T}(w,\chi),r\not\models_K\chi$:
+\begin{itemize}[leftmargin=1.5em]
+  \item $\chi=p^s$: a single node $r$ with $h(r)=w$ and no edges ($|W_{\mathcal{T}}|=1=1+0$, and $r\notin V_{\mathcal{T}}(p^s)$).
+  \item $\chi=\chi_1\wedge\chi_2$: pick $j\in\{1,2\}$ with $\mathcal{N},w\not\models_K\chi_j$ and return $\mathcal{T}(w,\chi_j)$ ($|W_{\mathcal{T}}|\le 1+\#_\Box(\chi_j)\le 1+\#_\Box(\chi)$).
+  \item $\chi=\chi_1\vee\chi_2$: both $\chi_1$ and $\chi_2$ fail at $w$. Build $\mathcal{T}_1=\mathcal{T}(w,\chi_1)$ and $\mathcal{T}_2=\mathcal{T}(w,\chi_2)$ on disjoint node sets and identify their roots $r_1,r_2$ into a single root $r$ ($h(r)=w$). Then $|W_{\mathcal{T}}|=|W_{\mathcal{T}_1}|+|W_{\mathcal{T}_2}|-1\le (1+\#_\Box(\chi_1))+(1+\#_\Box(\chi_2))-1=1+\#_\Box(\chi)$, and by anti-monotonicity under edge addition both $\chi_1$ and $\chi_2$ still fail at $r$, so $\mathcal{T},r\not\models_K\chi_1\vee\chi_2$.
+  \item $\chi=\Box_a\chi_1$: pick $u\in R_a(w)$ with $\mathcal{N},u\not\models_K\chi_1$, build $\mathcal{T}_1=\mathcal{T}(u,\chi_1)$ (root $r_1$), and add a fresh root $r$ ($h(r)=w$) with the single $a$-edge $(r,r_1)$. Then $|W_{\mathcal{T}}|=1+|W_{\mathcal{T}_1}|\le 1+(1+\#_\Box(\chi_1))=1+\#_\Box(\chi)$, and $\mathcal{T},r_1\not\models_K\chi_1$ gives $\mathcal{T},r\not\models_K\Box_a\chi_1$.
+\end{itemize}
+Taking $\mathcal{T}=\mathcal{T}(w_0,t_+(\varphi))$ yields $|W_{\mathcal{T}}|\le 1+\#_\Box(t_+(\varphi))=1+\#_K(\varphi)$, $\mathcal{T},r\not\models_K t_+(\varphi)$, and by homomorphism pullback $\mathcal{T},r\models_K t_+(\gamma)$ for every $\gamma\in\Gamma$. Splitting $V_{\mathcal{T}}$ back into $(V_{\mathcal{T}}^+,V_{\mathcal{T}}^-)$ yields the desired tree countermodel; Remark~\ref{rem:box}(d) adds at most one world $\top^*$ to make it serial.
+
+(ii) \emph{Membership in coNP:} To decide $\Gamma\not\models^+\varphi$, nondeterministically guess a Kripke--Belnap model $\mathcal{T}$ of size at most $1+\#_K(\varphi)$ restricted to the atoms and agents occurring in $\Gamma\cup\{\varphi\}$ (polynomial size $O(L^3)$) together with a root $r$, and evaluate every $\gamma\in\Gamma$ and $\varphi$ on $\mathcal{T}$ in polynomial time. \emph{Hardness:} Given a non-empty propositional CNF formula $\bigwedge_{j=1}^m C_j$ over variables $x_1,\dots,x_k$ ($k\ge 1$), form the box-free consequence
+\[
+  \Gamma = \{C_1,\dots,C_m,\; x_1\vee\neg x_1,\dots,x_k\vee\neg x_k\}, \qquad
+  \varphi = \bigvee_{i=1}^k (x_i\wedge\neg x_i).
+\]
+A valuation at a world supports all $x_i\vee\neg x_i$ and fails $\varphi$ iff every $x_i$ takes a classical value in $\{\Tval,\Fval\}$ (neither $\Nval$ nor $\Bval$), on which $C_j$ is supported iff it is classically satisfied. Hence $\Gamma\not\models^+\varphi$ iff $\bigwedge_{j=1}^m C_j$ is satisfiable. Equivalence over serial frames follows from Remark~\ref{rem:box}(d).
+\end{proof}
+
+\section{Tight Exponential Countermodel Size}
+\label{sec:lower}
+
+We now prove our main result: signed simultaneous assignments already force $2^{\Omega(L)}$ countermodel worlds at linear source length over the minimal two-atom, one-agent signature with two fixed actions, matching the $2^{O(L)}$ upper bound of Theorem~\ref{thm:completeness}(iii).
+
+\begin{theorem}[Main Result: Tight $2^{\Theta(L)}$ Countermodel Size with Two Atoms and One Agent]
+\label{thm:single-agent-lower}
+Over arbitrary Kripke--Belnap frames (and equivalently over serial frames) with one agent and two atoms, the worst-case minimum countermodel size over all invalid finite-premise consequences of total source length at most $L$ is $2^{\Theta(L)}$. Specifically, there exist two fixed constant-size actions $A,\delta$ over two atoms $p,x$ and one agent such that for every $n\ge 1$, the single-premise consequence $\{U_n x\}\not\models^+ U_n(\neg x)$ (where $U_n\chi=[A]^n[\delta]^n\chi$) has total source length $\Theta(n)$, admits a serial countermodel of $2^{n+1}-1$ worlds, and requires at least $2^n$ worlds in every countermodel.
+\end{theorem}
+
+\begin{proof}
+Write $K$ for the single agent's box, let $p,x\in\Phi$ be two distinct atoms, and abbreviate $q=\neg p$ and $y=\neg x$. Because support and refutation are independent in a Kripke--Belnap model, the positive supports of $p,q,x,y$ act as four independent Boolean predicates on $W$, with $q$ and $y$ reading the negative bits $V^-(p)$ and $V^-(x)$.
+
+Define two fixed constant-size actions $A$ and $\delta$ (all omitted postconditions follow the defaults):
+\begin{itemize}[leftmargin=1.5em]
+  \item $A$ updates only $\sigma_A^-(x)=(p\wedge q)\vee K y$;
+  \item $\delta$ simultaneously updates
+  \[
+    \begin{aligned}
+      \sigma_{\delta}^+(p)&=K^2 p, & \sigma_{\delta}^-(p)&=K^2 q, \\
+      \sigma_{\delta}^+(x)&=K\bigl(x\wedge(p\vee q)\bigr), & \sigma_{\delta}^-(x)&=K(p\vee y)\vee K(q\vee y).
+    \end{aligned}
+  \]
+\end{itemize}
+For $n\ge 1$, set $U_n\chi=[A]^n[\delta]^n\chi$ (written with $n$ explicit copies of $[A]$ and $n$ explicit copies of $[\delta]$). Each action has constant size including explicit postconditions, so $(\{U_n x\},U_n y)$ has total source length $\Theta(n)$. Notice that in a countermodel to $\{U_n x\}\models^+ U_n y$, the root must support $U_n x$ and \emph{fail to support} $U_n y$ (refutation of $U_n y$ is not required).
+
+\emph{Lower bound ($|W|\ge 2^n$).} Fix any countermodel $\Mod=(W,R,V^+,V^-)$ with root $r\in W$ supporting $U_n x$ and failing $U_n y$. Write $p_i,q_i,x_i,y_i\subseteq W$ for the positive support predicates of $p,q,x,y$ after the $n$ applications of $A$ followed by $i$ applications of $\delta$ (writing unsubscripted $p,q,x,y$ for the initial support predicates on $\Mod$, and writing $\wedge,\vee$ pointwise and $K$ for universal quantification over $R$-successors). Since $A$ modifies only $y$, we have $x_0=x$ and $y_0=H_n$, where $H_0=y$ and $H_{j+1}=(p\wedge q)\vee K H_j$. By induction on $i$, for $0\le i\le n$ in the first row ($K^0\chi=\chi$) and $0\le i<n$ in the second,
+\[
+  \begin{aligned}
+    p_i &= K^{2i} p, & q_i &= K^{2i} q, \\
+    x_{i+1} &= K\bigl(x_i\wedge(p_i\vee q_i)\bigr), & y_{i+1} &= K(p_i\vee y_i)\vee K(q_i\vee y_i).
+  \end{aligned}
+\]
+We construct a witness path from $r$ for every binary word $w=w_1\cdots w_n\in\{0,1\}^n$:
+\begin{enumerate}[label=\arabic*.,leftmargin=1.8em]
+  \item At any world $v$ supporting $x_{i+1}$ and failing $y_{i+1}$ ($0\le i<n$), failure of $y_{i+1}$ means that \emph{both} $K(q_i\vee y_i)$ and $K(p_i\vee y_i)$ fail at $v$:
+  \begin{itemize}[leftmargin=1.5em]
+    \item Failure of $K(q_i\vee y_i)$ gives a successor $v_0\in R(v)$ failing both $q_i$ and $y_i$; since $v$ supports $x_{i+1}=K(x_i\wedge(p_i\vee q_i))$, $v_0$ must support $x_i$ and $p_i$. (Choice $0$.)
+    \item Symmetrically, failure of $K(p_i\vee y_i)$ gives a successor $v_1\in R(v)$ failing both $p_i$ and $y_i$, and therefore supporting $x_i$ and $q_i$. (Choice $1$.)
+  \end{itemize}
+  Starting at $r$ (where $x_n$ holds and $y_n$ fails) and iterating for $i=n-1,\dots,0$ produces, for each $w=w_1\cdots w_n\in\{0,1\}^n$, a path $r=v_0\to v_1\to\dots\to v_n=u_w$ such that for every depth $d\in\{1,\dots,n\}$, world $v_d$ supports $p_{n-d}=K^{2(n-d)}p$ if $w_d=0$ and $q_{n-d}=K^{2(n-d)}q$ if $w_d=1$, while $u_w$ fails to support $y_0=H_n$.
+  \item Unwinding the failure of $H_n$ at $u_w$ (using $H_{j+1}=(p\wedge q)\vee K H_j$) yields a path $u_w=z_0\to z_1\to\dots\to z_n$ of $n$ edges starting at $u_w$ such that none of the $n$ worlds $z_0,z_1,\dots,z_{n-1}$ supports $p\wedge q$ (and $z_n$ fails $y$).
+  \item For each $d\in\{1,\dots,n\}$, concatenating the segment $v_d\to\dots\to v_n=u_w$ (length $n-d$) with the prefix $z_0\to\dots\to z_{n-d}$ (length $n-d$) forms a path of length $2(n-d)$ from $v_d$ to $z_{n-d}$. Because $v_d$ supports $K^{2(n-d)}p$ (if $w_d=0$) or $K^{2(n-d)}q$ (if $w_d=1$), world $z_{n-d}$ supports $p$ if $w_d=0$ and $q$ if $w_d=1$.
+  \item Suppose two distinct words $w\ne w'\in\{0,1\}^n$ reached the same endpoint $u_w=u_{w'}$. Use the \emph{same} second path $z_0\to\dots\to z_n$ from step~2 for both, and choose an index $d\in\{1,\dots,n\}$ with $w_d\ne w'_d$. By step~3, world $z_{n-d}$ (with $0\le n-d\le n-1$) must support both $p$ and $q$, contradicting step~2. Hence all $2^n$ endpoints $\{u_w : w\in\{0,1\}^n\}$ are distinct, so $|W|\ge 2^n$ (using no determinism or acyclicity assumption).
+\end{enumerate}
+
+\emph{Existence of a serial countermodel of size $2^{n+1}-1$.} Let $W_n=\{0,1\}^{\le n}$ be the set of all binary words of length at most $n$ ($|W_n|=2^{n+1}-1$), with root the empty word $\varepsilon$. Each word $w$ of length $<n$ has two successors $R(w)=\{w0,w1\}$, and each length-$n$ word $w=w_1\cdots w_n$ has the single shift successor $R(w)=\{0 w_1\cdots w_{n-1}\}$; thus $(W_n,R)$ is serial. Define the initial valuations on $W_n$ by:
+\begin{itemize}[leftmargin=1.5em]
+  \item $V^+(x)=\{0,1\}^n$ (length-$n$ words only) and $V^-(x)=\varnothing$ ($y$ holds nowhere);
+  \item $V^+(p)=\{w\in\{0,1\}^n \mid w_n=0\}$ and $V^-(p)=\{w\in\{0,1\}^n \mid w_n=1\}$ (neither $p$ nor $q$ holds at words of length $<n$).
+\end{itemize}
+Because $p\wedge q$ holds nowhere on $W_n$ and $y$ holds nowhere initially, every length-$n$ word fails $H_n$ (its unique outgoing $R$-orbit stays within $\{0,1\}^n$). For any word $w=w_1\cdots w_d$ of length $d\in\{1,\dots,n\}$, every $R$-path of length $2(n-d)$ starting at $w$ first descends $n-d$ edges to a length-$n$ extension $w w_{d+1}\cdots w_n$ and then performs $n-d$ right-shifts, ending at a length-$n$ word whose final digit is $w_d$. Such paths exist (by seriality), so at every word $w$ of length $d\ge 1$, $p_{n-d}=K^{2(n-d)}p$ holds iff $w_d=0$, and $q_{n-d}=K^{2(n-d)}q$ holds iff $w_d=1$. By upward induction on $d=n,n-1,\dots,0$, every word $w$ of length $d$ supports $x_{n-d}$ and fails $y_{n-d}$: the base $d=n$ holds by construction; for $d<n$, its two successors $w0$ and $w1$ satisfy $x_{n-d-1}\wedge p_{n-d-1}\wedge\neg^+ q_{n-d-1}\wedge\neg^+ y_{n-d-1}$ and $x_{n-d-1}\wedge q_{n-d-1}\wedge\neg^+ p_{n-d-1}\wedge\neg^+ y_{n-d-1}$ respectively (writing $\neg^+$ for non-support), so $w$ supports $x_{n-d}$ while $w0$ falsifies $K(q_{n-d-1}\vee y_{n-d-1})$ and $w1$ falsifies $K(p_{n-d-1}\vee y_{n-d-1})$, whence $w$ fails $y_{n-d}$. At $d=0$, the root $\varepsilon$ witnesses $\{U_n x\}\not\models^+ U_n y$.
+
+Choosing $n=\Theta(L)$ for every sufficiently large source-length budget $L$ and combining with the $2^{O(L)}$ upper bound of Theorem~\ref{thm:completeness}(iii) establishes worst-case minimum countermodel size $2^{\Theta(L)}$.
+\end{proof}
+
+Note the sharp contrast both with Proposition~\ref{prop:static-linear} (where the static fragment $\mathcal{L}_0$ requires at most $1+\#_K(\varphi)$ worlds) and with classical static $K$, where forcing $2^n$-world models uses formulas of quadratic length over a growing set of atoms~\cite[Prop.~6.5]{halpern1992guide}; here source length is linear over a fixed two-atom, one-agent signature.
+
+Because Theorem~\ref{thm:single-agent-lower} updates both signs of $p$ and $x$, it is natural to ask whether the $2^{\Omega(L)}$ lower bound relies on negative-sign updates. The next proposition shows that positive-only assignments already force $2^{\Omega(L)}$ worlds if we allow four atoms, two agents, and three fixed actions.
+
+\begin{proposition}[Positive-Only Multi-Agent Lower Bound]
+\label{prop:pos-only-lower}
+Over arbitrary Kripke--Belnap frames with four atoms $p,q,x,y$ and two agents $a,b$, there exist three fixed constant-size actions $\iota,\lambda,\pi$ modifying only positive valuation components (all negative components default) such that for every $n\ge 1$, the single-premise consequence $\{P_n x\}\not\models^+ P_n y$ (where $P_n\chi=[\iota][\lambda]^{n-1}[\pi]^n\chi$) has total source length $\Theta(n)$, admits a countermodel of $(n+1)2^n-1$ worlds, and requires at least $2^n$ worlds in every countermodel.
+\end{proposition}
+
+\begin{proof}
+Set $D\chi=K_a\chi\wedge K_b\chi$ and $D^2\chi=D(D\chi)$. Define three fixed positive-only actions:
+\begin{itemize}[leftmargin=1.5em]
+  \item $\iota$ sets $\sigma^+(y)=p\wedge q$;
+  \item $\lambda$ sets $\sigma^+(y)=(p\wedge q)\vee K_a y$;
+  \item $\pi$ simultaneously sets $\sigma^+(p)=D^2 p$, $\sigma^+(q)=D^2 q$, $\sigma^+(x)=K_a(x\wedge p)\wedge K_b(x\wedge q)$, and $\sigma^+(y)=K_a y\vee K_b y$.
+\end{itemize}
+After $\iota$, $n-1$ steps of $\lambda$, and $i$ steps of $\pi$, the positive support predicates satisfy $x_0=x$, $y_0=H_{n-1}$ (with $H_0=p\wedge q$, $H_{j+1}=(p\wedge q)\vee K_a H_j$), $p_i=D^{2i}p$, $q_i=D^{2i}q$, $x_{i+1}=K_a(x_i\wedge p_i)\wedge K_b(x_i\wedge q_i)$, and $y_{i+1}=K_a y_i\vee K_b y_i$.
+
+In any countermodel, non-support of $y_{i+1}$ forces both an $a$-successor and a $b$-successor failing $y_i$, where support of $x_{i+1}$ enforces $x_i\wedge p_i$ on the $a$-successor and $x_i\wedge q_i$ on the $b$-successor. Thus every $w\in\{a,b\}^n$ has a witness path to a world $u_w$ failing $H_{n-1}$, whence $u_w$ starts a path of $n-1$ $a$-edges whose $n$ positions never support $p\wedge q$. At depth $d\in\{1,\dots,n\}$ along the first path, $w_d$ forces $D^{2(n-d)}p$ (if $w_d=a$) or $D^{2(n-d)}q$ (if $w_d=b$), forcing the matching bit at distance $n-d$ from $u_w$ along the second path. If $u_w=u_{w'}$ for $w\ne w'$, reusing the same second path yields $p\wedge q$ at distance $n-d$ for a differing index $d$, a contradiction. Thus $|W|\ge 2^n$.
+
+For existence, take the complete binary tree of depth $n$ (each internal node having one $a$-child and one $b$-child) and attach to each leaf $w\in\{a,b\}^n$ a disjoint chain of $n-1$ $a$-edges ($(n+1)2^n-1$ worlds). Support $x$ at the depth-$n$ leaves only, leave $V^+(y)$ and all negative valuations empty, and at distance $j\in\{0,\dots,n-1\}$ on leaf $w$'s chain support only $p$ if $w_{n-j}=a$ and only $q$ if $w_{n-j}=b$. Every path of length $2(n-d)$ from a depth-$d$ tree vertex lands on a leaf chain at distance $n-d$, matching the $d$-th prefix letter; upward induction from depth $n$ to $0$ shows the root witnesses $\{P_n x\}\not\models^+ P_n y$.
+\end{proof}
+
+\section{PSPACE-Completeness}
+\label{sec:pspace}
+
+We now settle the exact computational complexity of deciding finite-premise consequence in $\PFVEL$.
+
+\begin{theorem}[PSPACE-Completeness of $\PFVEL$]
+\label{thm:pspace}
+Deciding $\Gamma\models^+\varphi$ for finite $\Gamma\subseteq\mathcal{L}_{\mathrm{dyn}}$ and $\varphi\in\mathcal{L}_{\mathrm{dyn}}$ is PSPACE-complete in the source length $L$. Hardness already holds with one premise, two atoms, and one agent, over both arbitrary frames and serial frames.
+\end{theorem}
+
+\begin{proof}
+\emph{Membership in PSPACE.} Because $\mathsf{PSPACE}=\mathsf{coPSPACE}$, it suffices to decide non-consequence $\Gamma\not\models^+\varphi$ in deterministic polynomial space. Given $(\Gamma,\varphi)$ of total source length $L$, build the shared DAG $G=(V_G,E_G)$ of Theorem~\ref{thm:completeness}(iii) for the roots $R_\Gamma=\{C_+(\gamma,\mu_0)\mid\gamma\in\Gamma\}$ and $r_\varphi=C_+(\varphi,\mu_0)$. Every node $u\in V_G$ is either a signed atom $p^s$, a conjunction $u_1\wedge u_2$, a disjunction $u_1\vee u_2$, or a box $\Box_a u_1$ (no classical negation occurs in $G$), the node count satisfies $N=|V_G|=O(L)$, and building $G$ takes polynomial time and space $O(L^2)$. Because $G$ is acyclic, every node $u\in V_G$ has modal depth $\mathrm{md}(u)<N$, defined by $\mathrm{md}(p^s)=0$, $\mathrm{md}(u_1\star u_2)=\max(\mathrm{md}(u_1),\mathrm{md}(u_2))$, and $\mathrm{md}(\Box_a u_1)=1+\mathrm{md}(u_1)$.
+
+We adapt Ladner's depth-first algorithm~\cite{ladner1977computational} (extended relation by relation to multimodal $K$~\cite{halpern1992guide}) to operate directly on \emph{node-index sets} $\mathrm{Pos},\mathrm{Neg}\subseteq V_G$, without ever unfolding $G$ into trees. Define the recursive procedure $\mathsf{KSat}(\mathrm{Pos},\mathrm{Neg})$, which returns true iff there exists a classical multimodal $K$-model $\mathcal{N},w$ satisfying $\operatorname{unfold}(u)$ for all $u\in\mathrm{Pos}$ and falsifying $\operatorname{unfold}(u)$ for all $u\in\mathrm{Neg}$:
+\begin{enumerate}[label=\arabic*.,leftmargin=1.8em]
+  \item \emph{Local propositional saturation:} Iteratively expand non-atomic, non-box nodes in $\mathrm{Pos}\cup\mathrm{Neg}$ (in topological order from higher to lower DAG index, backtracking deterministically over binary branches):
+  \begin{itemize}[leftmargin=1.5em]
+    \item $u_1\wedge u_2\in\mathrm{Pos}$ adds both $u_1,u_2$ to $\mathrm{Pos}$; $u_1\vee u_2\in\mathrm{Neg}$ adds both $u_1,u_2$ to $\mathrm{Neg}$;
+    \item $u_1\vee u_2\in\mathrm{Pos}$ branches on adding $u_1$ or $u_2$ to $\mathrm{Pos}$; $u_1\wedge u_2\in\mathrm{Neg}$ branches on adding $u_1$ or $u_2$ to $\mathrm{Neg}$.
+  \end{itemize}
+  Discard any branch where some signed atom $p^s$ lies in $\mathrm{Pos}\cap\mathrm{Neg}$.
+  \item \emph{Modal verification:} For a clash-free saturated pair $(\mathrm{Pos}^*,\mathrm{Neg}^*)$, iterate sequentially over every agent $a$ occurring in $G$ and every boxed node $\Box_a u\in\mathrm{Neg}^*$. For each such node, form
+  \[
+    \mathrm{Pos}' = \{u' \in V_G \mid \Box_a u' \in \mathrm{Pos}^*\}, \qquad \mathrm{Neg}' = \{u\},
+  \]
+  and call $\mathsf{KSat}(\mathrm{Pos}',\mathrm{Neg}')$. Accept the saturated branch iff every recursive call returns true (vacuously true if $\mathrm{Neg}^*$ contains no boxed node). Return true iff at least one saturated branch is accepted.
+\end{enumerate}
+
+Correctness follows by induction on $M(\mathrm{Pos},\mathrm{Neg})=\max(\{-1\}\cup\{\mathrm{md}(u)\mid u\in\mathrm{Pos}\cup\mathrm{Neg}\})$: if a model $\mathcal{N},w$ satisfies $\mathrm{Pos}$ and falsifies $\mathrm{Neg}$, following truth at $w$ yields a clash-free saturated branch and each $\Box_a u\in\mathrm{Neg}^*$ has an $R_a$-successor witnessing $(\mathrm{Pos}',\mathrm{Neg}')$; conversely, given an accepted branch and child models $(\mathcal{N}_{a,u},w_{a,u})$ for each $\Box_a u\in\mathrm{Neg}^*$, creating a root $w$ with $V(p^s)\ni w \iff p^s\in\mathrm{Pos}^*$ and adding disjoint $a$-edges $(w,w_{a,u})$ satisfies $\mathrm{Pos}^*$ and falsifies $\mathrm{Neg}^*$. Calling $\mathsf{KSat}(R_\Gamma,\{r_\varphi\})$ therefore decides $\Gamma\not\models^+\varphi$ (and hence also $\Gamma\not\models^+_{\mathrm{ser}}\varphi$ by Remark~\ref{rem:box}(d)).
+
+Each recursive call strictly decreases $M(\mathrm{Pos},\mathrm{Neg})$ by at least $1$, so the recursion stack depth is at most $N=O(L)$. Each stack frame stores subsets of $V_G$, backtracking markers over at most $N$ nodes, and the index of the current modal obligation in $\mathrm{Neg}^*$ ($O(N)$ bits), reusing space across sequential modal calls. Total working space is therefore $O(N^2)=O(L^2)$, placing the decision problem in PSPACE.
+
+\emph{PSPACE-hardness.} We reduce True Quantified Boolean Formulas (TQBF): given a closed formula $\Psi = Q_1 z_1\cdots Q_n z_n\, M(z_1,\dots,z_n)$ with $n\ge 1$, $Q_d\in\{\forall,\exists\}$, and $M=\bigwedge_{j=1}^m C_j$ a non-empty CNF formula with non-empty clauses $C_j$, keep the two-atom, one-agent notation of Theorem~\ref{thm:single-agent-lower} ($p,x$, $q=\neg p$, $y=\neg x$, actions $A$ and $\delta$). Define:
+\begin{itemize}[leftmargin=1.5em]
+  \item $\delta_\forall = \delta$, and $\delta_\exists$ identical to $\delta$ except replacing disjunction by conjunction in the negative postcondition of $x$:
+  \[
+    \sigma_{\delta_\exists}^-(x) = K(p\vee y)\wedge K(q\vee y);
+  \]
+  \item the matrix-injection action $\mu$, updating only $\sigma_\mu^-(x) = y \vee \nu$, where $\nu\in\mathcal{L}_0$ is obtained from the negation normal form $\mathrm{NNF}(\neg M)=\bigvee_{j=1}^m\bigwedge_{\ell\in C_j}\bar{\ell}$ by replacing each positive literal $z_d$ by $K^{n-d}p$ and each negative literal $\neg z_d$ by $K^{n-d}q$ (for $1\le d\le n$, with $K^0\chi=\chi$).
+\end{itemize}
+Set
+\[
+  W\chi = [A]^n [\mu] [\delta_{Q_n}] \cdots [\delta_{Q_1}]\chi.
+\]
+Note the action order: evaluating $W\chi$ applies $A$ $n$ times, then $\mu$, then $\delta_{Q_n},\dots,\delta_{Q_1}$ in order, so the outermost quantifier $Q_1$ governs the final step at the root. Because $|\nu|=O(n|M|)$, the single-premise consequence $(\{Wx\},Wy)$ has source length $O(n|M|)$ and is computed in polynomial time. We prove that $\{Wx\}\not\models^+ Wy \iff \Psi$ is true (over arbitrary frames and simultaneously over serial frames).
+
+($\Rightarrow$) Suppose $\Mod,r$ is a countermodel to $\{Wx\}\models^+ Wy$. Because $[A]^n$ modifies only $y$, $\nu$ (which mentions only $p$ and $q$) evaluates identically after $[A]^n$ and initially on $\Mod$. Thus after $[A]^n[\mu]$, we have $x_0=x$ and $y_0=H_n\vee\nu$, while $p_i=K^{2i}p$, $q_i=K^{2i}q$, and $x_{i+1}=K(x_i\wedge(p_i\vee q_i))$ remain exactly as in Theorem~\ref{thm:single-agent-lower}. For step $i=n-d$ ($d=1,\dots,n$), action $\delta_{Q_d}$ defines $y_{i+1}=K(p_i\vee y_i)\vee K(q_i\vee y_i)$ if $Q_d=\forall$, and $y_{i+1}=K(p_i\vee y_i)\wedge K(q_i\vee y_i)$ if $Q_d=\exists$.
+
+Descend from $v_0=r$ (where $x_n$ holds and $y_n$ fails) for $d=1,\dots,n$:
+\begin{itemize}[leftmargin=1.5em]
+  \item If $Q_d=\forall$, failure of $y_{n-d+1}$ breaks both disjuncts, providing \emph{both} a successor $v_d^{(0)}$ supporting $x_{n-d}\wedge p_{n-d}$ and failing $y_{n-d}$ (coding $w_d=0$, i.e., $z_d=\text{true}$) and a successor $v_d^{(1)}$ supporting $x_{n-d}\wedge q_{n-d}$ and failing $y_{n-d}$ (coding $w_d=1$, i.e., $z_d=\text{false}$).
+  \item If $Q_d=\exists$, failure of $y_{n-d+1}$ breaks at least one conjunct, providing \emph{at least one} choice $w_d\in\{0,1\}$ with a successor $v_d$ supporting $x_{n-d}$ and $p_{n-d}$ (if $w_d=0$) or $q_{n-d}$ (if $w_d=1$), while failing $y_{n-d}$.
+\end{itemize}
+This yields a strategy tree whose leaves are worlds $v_n$ reached along paths $r=v_0\to\dots\to v_n$ labeled by assignments $w=w_1\cdots w_n\in\{0,1\}^n$ ($z_d=\text{true}\iff w_d=0$). At each leaf $v_n$, non-support of $y_0=H_n\vee\nu$ gives both $v_n\not\models^+ H_n$ and $v_n\not\models^+ \nu$. Unwinding $H_n$ yields an $n$-edge path $v_n=u_0\to\dots\to u_n$ whose first $n$ worlds $u_0,\dots,u_{n-1}$ never support $p\wedge q$. For every $d\in\{1,\dots,n\}$:
+\begin{itemize}[leftmargin=1.5em]
+  \item If $w_d=0$, then $v_d\models^+ K^{2(n-d)}p$. Every path of length $n-d$ from $v_n$ extends the length-$(n-d)$ segment $v_d\to\dots\to v_n$ to a path of length $2(n-d)$, so $v_n\models^+ K^{n-d}p$. Moreover, the specific world $u_{n-d}$ (at distance $n-d<n$ from $v_n$) supports $p$ and fails $p\wedge q$, hence fails $q$, forcing $v_n\not\models^+ K^{n-d}q$.
+  \item Symmetrically, if $w_d=1$, then $v_n\models^+ K^{n-d}q$ and $v_n\not\models^+ K^{n-d}p$.
+\end{itemize}
+Therefore, at $v_n$, the subformulas $K^{n-d}p$ and $K^{n-d}q$ evaluate to the exact classical truth values of $z_d$ and $\neg z_d$ under the assignment $z_d=(w_d=0)$. Since $\nu$ combines these subformulas using only $\wedge$ and $\vee$ according to $\mathrm{NNF}(\neg M)$, $v_n\not\models^+\nu$ implies that $M$ is true under that assignment. The strategy tree is thus a winning strategy for the existential player, so $\Psi$ is true.
+
+($\Leftarrow$) Conversely, assume $\Psi$ is true and take the serial model $\Mod_n$ of size $2^{n+1}-1$ from Theorem~\ref{thm:single-agent-lower}. At every length-$n$ word $w=w_1\cdots w_n\in\{0,1\}^n$, $w$ fails $H_n$, and shifting $n-d$ times lands on a word with final digit $w_d$, so $w\models^+ K^{n-d}p \iff w_d=0$ and $w\models^+ K^{n-d}q \iff w_d=1$. Hence $w\not\models^+ y_0 \iff w\not\models^+\nu \iff M$ is true under $z_d=(w_d=0)$. Since $x_{n-d}$ holds at every word of length $d$ as in Theorem~\ref{thm:single-agent-lower}, upward induction from $d=n$ down to $d=0$ shows that for every $w\in\{0,1\}^d$,
+\[
+  \Mod_n,w\not\models^+ y_{n-d}
+  \iff Q_{d+1}z_{d+1}\cdots Q_n z_n\, M \text{ is true under } z_1=(w_1=0),\dots,z_d=(w_d=0).
+\]
+Indeed, at $w\in\{0,1\}^d$, its two successors $w0$ and $w1$ satisfy $p_{n-d-1}\wedge\neg^+ q_{n-d-1}$ and $q_{n-d-1}\wedge\neg^+ p_{n-d-1}$ respectively, so $w\not\models^+ K(q_{n-d-1}\vee y_{n-d-1}) \iff w0\not\models^+ y_{n-d-1}$ and $w\not\models^+ K(p_{n-d-1}\vee y_{n-d-1}) \iff w1\not\models^+ y_{n-d-1}$. Taking disjunction for $Q_{d+1}=\forall$ and conjunction for $Q_{d+1}=\exists$ completes the induction. At $d=0$, the root $\varepsilon$ of the serial model $\Mod_n$ witnesses $\{Wx\}\not\models^+ Wy$.
+\end{proof}
+
+\section{Finite-Frame Monotone Iteration and Executable Verification}
+\label{sec:monotone}
+
+\subsection{Monotone Iteration on Finite Frames}
+
+We also record the iteration behavior of a fixed signed action on a finite frame under the coordinatewise knowledge order $\le_k$ on $\FOUR$ ($\Nval\le_k\Tval,\Fval\le_k\Bval$~\cite{fitting1991bilattices,ginsberg1988multivalued}), contrasting arbitrary frames with serial frames.
+
+\begin{proposition}[Finite-Frame Monotone Iteration]
+\label{prop:frame-monotone}
+Let $\mathcal{F}=(W,\{R_a\}_{a\in\mathrm{Ag}})$ be a finite frame with $|W|=n\ge 1$, let $\Phi=\{p_0,\dots,p_{m-1}\}$ be finite ($m\ge 1$), and let $\pi=(\sigma^+,\sigma^-)$ be a fixed signed action with static postconditions in $\mathcal{L}_0$. Define $T_\pi:\FOUR^{m\times n}\to\FOUR^{m\times n}$ by mapping a valuation $(V^+,V^-)$ on $\mathcal{F}$ to $(V^{\pi,+},V^{\pi,-})$. Then:
+\begin{enumerate}[label=(\roman*),leftmargin=1.8em]
+  \item $T_\pi$ is monotone with respect to the coordinatewise knowledge order $\le_k$ on the finite complete lattice $\FOUR^{m\times n}\cong(\{0,1\}^{2mn},\le)$, hence has least and greatest fixed points~\cite{tarski1955lattice}.
+  \item Iterating $T_\pi$ from the bottom valuation (all atoms $\Nval$ at every world) ascends monotonically to $\operatorname{lfp}(T_\pi)$ in at most $2mn$ steps, and this bound is tight for every $m,n\ge 1$.
+  \item Iterating $T_\pi$ from the top valuation (all atoms $\Bval$ at every world) stabilizes in $0$ steps on every frame $\mathcal{F}$. Iterating from the bottom valuation (all $\Nval$) stabilizes in $0$ steps on every serial frame.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(i) On $\mathcal{L}_0$, $t_+(\psi)$ contains only $\{p^+,p^-\}$, $\wedge$, $\vee$, and $\Box_a$, all of which are monotone in $(V^+,V^-)$ under pointwise inclusion. Hence enlarging $(V^+,V^-)$ can only enlarge $(V^{\pi,+},V^{\pi,-})$, so $T_\pi$ is $\le_k$-monotone on $\{0,1\}^{2mn}$.
+
+(ii) Starting from all zeros ($\Nval$ everywhere), monotonicity gives $T_\pi^0(\bot)\le_k T_\pi^1(\bot)\le_k\dots$; each strict step flips at least one of the $2mn$ bits from $0$ to $1$, so stabilization occurs in at most $2mn$ steps at $\operatorname{lfp}(T_\pi)$. For tightness given any $m,n\ge 1$, take a single agent $a$ on the directed chain $W=\{w_1,\dots,w_n\}$ with $R_a(w_1)=\varnothing$ and $R_a(w_j)=\{w_{j-1}\}$ for $2\le j\le n$. Order the $2m$ signed literals as $\ell_0,\ell_1,\dots,\ell_{2m-1}=p_0,\neg p_0,\dots,p_{m-1},\neg p_{m-1}$ and define $\pi$ by $\sigma^+(p_0)=K_a\ell_{2m-1}$, $\sigma^+(p_i)=\ell_{2i-1}$ for $1\le i<m$, and $\sigma^-(p_i)=\ell_{2i}$ for $0\le i<m$. Starting from all $\Nval$, at step $1$ only $V^+(p_0)$ at the dead end $w_1$ becomes $1$ (vacuously via $K_a\ell_{2m-1}$). Each subsequent step shifts this single leading $1$ through $\ell_0,\dots,\ell_{2m-1}$ at $w_1$ and then across $w_2,\dots,w_n$ via $K_a\ell_{2m-1}$, activating exactly one bit per step and reaching all-$\Bval$ at step $2mn$.
+
+(iii) By Remark~\ref{rem:box}(c), at the all-$\Bval$ valuation every $\psi\in\mathcal{L}_0$ evaluates to $\Bval$ at every world (including vacuously at dead ends), so $T_\pi(\top)=\top$ in $0$ steps. On a serial frame, every world has an accessible successor, so at the all-$\Nval$ valuation structural induction on $\mathcal{L}_0$ shows that every $\psi\in\mathcal{L}_0$ evaluates to $\Nval$ everywhere; hence $T_\pi(\bot)=\bot$ in $0$ steps.
+\end{proof}
+
+\begin{remark}[Frame Characterization of Unanimity Accumulation]
+\label{rem:accum}
+Consider the unanimity-accumulation action $\pi_{\mathrm{acc}}$ (named \texttt{accum\_neg\_unanimity} in the verifier) setting $\sigma^+(p)=p\vee K_a\neg p$ and $\sigma^-(p)=\neg p\vee K_a p$ on atom $p$ (defaults elsewhere), and compare its post-action value at world $w$ against pointwise local accumulation $(t_w,f_w)\mapsto(t_w\vee f_w,t_w\vee f_w)$:
+\begin{itemize}[leftmargin=1.5em]
+  \item If $R_a(w)=\{w\}$, then $\Mod,w\models^+ K_a\neg p\iff w\in V^-(p)$ and $\Mod,w\models^+ K_a p\iff w\in V^+(p)$, matching local accumulation for every valuation.
+  \item If $R_a(w)=\varnothing$, setting $p(w)=\Nval$ produces $\Bval$ by vacuous unanimity versus $\Nval$ locally.
+  \item If there exists $u\in R_a(w)$ with $u\ne w$, setting $p(w)=\Tval$ and $p(u)=\Fval$ forces $\Mod,w\not\models^+ K_a p$, keeping $p(w)=\Tval$ versus $\Bval$ locally.
+\end{itemize}
+Hence $\pi_{\mathrm{acc}}$ agrees with local accumulation at $w$ across all valuations iff $R_a(w)=\{w\}$, and globally on a frame iff $R_a=\mathrm{Id}_W$.
+\end{remark}
+
+\subsection{Reproducible Finite Verification Suite}
+
+All finite computational checks are reproduced by running \texttt{python -B run\_all.py} (Python 3.10+ standard library only, deterministic seeds, explicit runtime checks active even under \texttt{python -O}, plus \texttt{-{}-verify} comparing decoded JSON values and canonical serializations against \path{results/all_results.json}), archived at \url{https://github.com/dac-consulting-ai/pfde16-paper} (release \texttt{v1.0.0}). These checks test the implementation and finite instances as regression safeguards; they do not replace the mathematical proofs, and passing \texttt{-{}-verify} detects regressions rather than logical errors present from the outset. Table~\ref{tab:checks} summarizes the executed checks, all passing with $0$ failures.
+
+\begin{table}[t]
+\centering
+\caption{Summary of finite computational checks in \texttt{src/pfvel\_verifier.py} (release \texttt{v1.0.0}, $0$ failures across all suites).}
+\label{tab:checks}
+\footnotesize
+\setlength{\tabcolsep}{2.8pt}
+\begin{tabular}{llrl}
+\toprule
+\textbf{Target} & \textbf{Scope of check} & \textbf{Count} & \textbf{Key observed outcome} \\
+\midrule
+Sec.~\ref{sec:syntax} & Self-duality on all 2-world models (3 form.) & 1,536 & 0 fail.; all-$\Nval$: 100/100 \\
+Sec.~\ref{sec:syntax} & Dead end, $\Tval/\Fval$ split, ep.\ dep., Lem.~\ref{lem:para} & 5 & $\Bval$, $\Nval$, countermodels pass \\
+Thm.~\ref{thm:completeness} & Suites A \& B (exhaustive 2-world, 15 form.) & 245,760 & 0 fail.\ (signed + $K$ + DAG) \\
+Thm.~\ref{thm:completeness} & Suite C (131,072 indep.\ 2-agent, 3 form.) & 786,432 & 0 fail.; outer-$r_-$ mut.: 45,056 \\
+Thm.~\ref{thm:completeness} & One-action normal form (\texttt{J}, \texttt{swap\_signs}) & 2,048 & 0 fail.; seq.\ mut.: 224/1,024 \\
+Thm.~\ref{thm:completeness} & DAG sharing on $[\pi]^{12}p$ ($\sigma^+(p)=p\wedge p$) & 13 / 8,191 & 13 objects vs.\ 8,191 tree nodes \\
+Prop.~\ref{prop:static-linear} & Tree extraction on random 6-world models & 500 & Max 5 worlds ($\le 1+\#_K(\varphi)$) \\
+Thm.~\ref{thm:single-agent-lower} & Serial witnesses $n=1,\dots,10$ (DAG $n\le 5$) & 2,047 w. & All 10 verified, $\mathrm{val}_4(x)=\Tval$ \\
+Thm.~\ref{thm:single-agent-lower} & Full unreduced space, $|W|<2^n$ ($n=1,2$) & 2,101,312 & 0 below bound (22 at $n{=}1$, $|W|{=}2$) \\
+Thm.~\ref{thm:single-agent-lower} & Monotone-reduced space, $|W|<2^n$ ($n=1,2$) & 33,040 & 0 below bound (10 at $n{=}1$, $|W|{=}2$) \\
+Prop.~\ref{prop:pos-only-lower} & Positive-only witnesses $n=1,\dots,8$ (DAG $n\le 4$) & 2,303 w. & All 8 verified \\
+Thm.~\ref{thm:pspace} & Random QBFs $n=1,\dots,5$ (236 T, 964 F) & 1,200 & 0 disagreements (60 DAG-checked) \\
+Prop.~\ref{prop:frame-monotone} & Random frames (100) + $2mn$ chains (20) & 120 & 0 violations; Rem.~\ref{rem:accum} 32/32 \\
+Random & 500 4-world models, 2,500 form.\ (depth $0$--$2^+$) & 20,000 & 0 fail.\ (signed/$K$/DAG/oracle/SD) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Two verification details merit explicit mention:
+\begin{itemize}[leftmargin=1.5em]
+  \item \emph{Full vs.\ monotone-reduced small-frame enumeration for Theorem~\ref{thm:single-agent-lower}.} Fixing $x$ initially supported everywhere and $y$ nowhere loses no countermodel because $x_n$ is monotone in $x_0$ and $y_n$ is monotone in initial $y$ ($33{,}040$ configurations below $2^n$ for $n\in\{1,2\}$, $0$ countermodels). To guard against any oversight in that monotonicity argument, the script also enumerates the full unreduced space over all frames and all valuations of both $p$ and $x$ below $2^n$ ($32$ configurations at $n=1$, $|W|=1$; $32+4{,}096+2{,}097{,}152=2{,}101{,}280$ configurations at $n=2$, $|W|\in\{1,2,3\}$; total $2{,}101{,}312$ configurations), finding $0$ countermodels below $2^n$ and $22/4{,}096$ countermodels at the exact threshold $n=1$, $|W|=2$.
+  \item \emph{DAG interning scaling.} For $[\pi]^k p$ ($\sigma^+(p)=p\wedge p$) across $k\in\{8,12,16,18\}$, flat integer-ID hash-consing performs $k+2$ lookups ($10,14,18,20$) and $k+1$ allocations ($9,13,17,19$) on the dynamic input, whereas traversing the unfolded occurrences of a shared static input $f_0=p$, $f_{k+1}=f_k\wedge f_k$ performs $511$ and $8{,}191$ lookups at $k=8,12$ while allocating the same $9$ and $13$ shared output nodes.
+\end{itemize}
+
+\section{Limitations and Open Questions}
+\label{sec:limits}
+
+\begin{enumerate}[leftmargin=1.5em]
+  \item \emph{No internal proof calculus.} Theorem~\ref{thm:completeness}(ii) establishes completeness and decidability solely by reduction to classical multimodal $K$. Designing a direct Hilbert-style axiomatization or analytic sequent/tableau calculus for $\PFVEL$ (without vocabulary doubling) remains open.
+  \item \emph{Self-dual unanimity modality.} As noted in Remark~\ref{rem:box}(b), the $\forall/\forall$ box satisfies $\neg K_a\neg\varphi\equiv K_a\varphi$ and lacks a distinct possibility operator. Determining whether our $2^{\Theta(L)}$ countermodel bound with two atoms, one agent, and two fixed actions, and the PSPACE-hardness reduction of Theorem~\ref{thm:pspace}, transfer to the standard $\forall/\exists$ box of $\mathsf{K}_{\mathrm{FDE}}$ and $\mathsf{BK}$~\cite{odintsov2010modal,priest2008manyvalued,santos2020four} is an immediate open question.
+  \item \emph{No world-restricting announcements or constants.} $\PFVEL$ omits public announcements, action models, and truth constants $\top,\bot,\mathbf{b},\mathbf{n}$. Adding world-restricting announcements or truth constants would break Remark~\ref{rem:box}(c)--(d) (empty validity and equivalence between arbitrary and serial frames) and merits separate study alongside~\cite{bakhtiari2020bilattice,ongaratto2026dynamic,santos2020four}.
+  \item \emph{Single-atom boundary and restricted frame classes.} Both Theorem~\ref{thm:single-agent-lower} and Theorem~\ref{thm:pspace} use two atoms ($p,x$), providing four independent bits per world. Whether a single atom ($p$ and $\neg p$, two bits per world) and one agent suffice for $2^{\Omega(L)}$ countermodel size or PSPACE-hardness remains open, as does the exact complexity of $\PFVEL$ over reflexive, transitive, or equivalence ($\mathsf{S5}$) frames.
+\end{enumerate}
+
+\paragraph*{Use of AI tools.}
+AI assistants (Anthropic's Claude and Google's Gemini) were used during exploratory development, adversarial review, drafting, refactoring, and construction of the Python verification scripts. The author has reviewed every statement, proof, and reference and takes full responsibility for the content.
+
+\begin{thebibliography}{99}
+
+\bibitem{bakhtiari2020bilattice}
+Z.~Bakhtiari, H.~van Ditmarsch, and U.~Rivieccio.
+\newblock Bilattice logic of epistemic actions and knowledge.
+\newblock {\em Annals of Pure and Applied Logic}, 171(6):102790, 2020.
+\newblock \doi{10.1016/j.apal.2020.102790}.
+
+\bibitem{belnap1977useful}
+N.~D. Belnap.
+\newblock A useful four-valued logic.
+\newblock In J.~M. Dunn and G.~Epstein, editors, {\em Modern Uses of Multiple-Valued Logic}, pages 5--37. Reidel, 1977.
+\newblock \doi{10.1007/978-94-010-1161-7_2}.
+
+\bibitem{bilkova2023nonstandard}
+M.~B{\'i}lkov{\'a}, S.~Frittella, and D.~Kozhemiachenko.
+\newblock Non-standard modalities in paraconsistent G{\"o}del logic.
+\newblock In {\em Logics in Artificial Intelligence (JELIA 2023)}, LNCS~14281, pages 420--436. Springer, 2023.
+\newblock \doi{10.1007/978-3-031-43619-2_29}. arXiv:\href{https://arxiv.org/abs/2303.14198}{\nolinkurl{2303.14198}}.
+
+\bibitem{blackburn2007modal}
+P.~Blackburn and J.~van Benthem.
+\newblock Modal logic: A semantic perspective.
+\newblock In P.~Blackburn, J.~van Benthem, and F.~Wolter, editors, {\em Handbook of Modal Logic}, pages 1--84. Elsevier, 2007.
+\newblock \doi{10.1016/S1570-2464(07)80004-8}.
+
+\bibitem{dunn1976intuitive}
+J.~M. Dunn.
+\newblock Intuitive semantics for first-degree entailments and `coupled trees'.
+\newblock {\em Philosophical Studies}, 29(3):149--168, 1976.
+\newblock \doi{10.1007/BF00373152}.
+
+\bibitem{fermuller2001tableaux}
+C.~G. Ferm{\"u}ller, G.~Moser, and R.~Zach.
+\newblock Tableaux for reasoning about atomic updates.
+\newblock In {\em Logic for Programming, Artificial Intelligence, and Reasoning (LPAR 2001)}, LNCS~2250, pages 639--653. Springer, 2001.
+\newblock \doi{10.1007/3-540-45653-8_44}.
+
+\bibitem{fitting1991bilattices}
+M.~Fitting.
+\newblock Bilattices and the semantics of logic programming.
+\newblock {\em Journal of Logic Programming}, 11(2):91--116, 1991.
+\newblock \doi{10.1016/0743-1066(91)90014-G}.
+
+\bibitem{ginsberg1988multivalued}
+M.~L. Ginsberg.
+\newblock Multivalued logics: A uniform approach to reasoning in artificial intelligence.
+\newblock {\em Computational Intelligence}, 4(3):265--316, 1988.
+\newblock \doi{10.1111/j.1467-8640.1988.tb00280.x}.
+
+\bibitem{grefenshtein2024quantified}
+A.~V. Grefenshtein and S.~O. Speranski.
+\newblock On the quantified version of the Belnap--Dunn modal logic.
+\newblock {\em Sbornik: Mathematics}, 215(3):323--354, 2024.
+\newblock \doi{10.4213/sm9981e}.
+
+\bibitem{halpern1992guide}
+J.~Y. Halpern and Y.~Moses.
+\newblock A guide to completeness and complexity for modal logics of knowledge and belief.
+\newblock {\em Artificial Intelligence}, 54(3):319--379, 1992.
+\newblock \doi{10.1016/0004-3702(92)90049-4}.
+
+\bibitem{ladner1977computational}
+R.~E. Ladner.
+\newblock The computational complexity of provability in systems of modal propositional logic.
+\newblock {\em SIAM Journal on Computing}, 6(3):467--480, 1977.
+\newblock \doi{10.1137/0206033}.
+
+\bibitem{lutz2006complexity}
+C.~Lutz.
+\newblock Complexity and succinctness of public announcement logic.
+\newblock In {\em Proceedings of the Fifth International Joint Conference on Autonomous Agents and Multiagent Systems (AAMAS)}, pages 137--143. ACM, 2006.
+\newblock \doi{10.1145/1160633.1160657}.
+
+\bibitem{ma2007algorithms}
+Y.~Ma, P.~Hitzler, and Z.~Lin.
+\newblock Algorithms for paraconsistent reasoning with {OWL}.
+\newblock In {\em The Semantic Web: Research and Applications (ESWC 2007)}, LNCS~4519, pages 399--413. Springer, 2007.
+\newblock \doi{10.1007/978-3-540-72667-8_29}.
+
+\bibitem{odintsov2010modal}
+S.~P. Odintsov and H.~Wansing.
+\newblock Modal logics with Belnapian truth values.
+\newblock {\em Journal of Applied Non-Classical Logics}, 20(3):279--304, 2010.
+\newblock \doi{10.3166/jancl.20.279-304}.
+
+\bibitem{odintsov2016lattice}
+S.~P. Odintsov and S.~O. Speranski.
+\newblock The lattice of Belnapian modal logics: Special extensions and counterparts.
+\newblock {\em Logic and Logical Philosophy}, 25(1):3--33, 2016.
+\newblock \doi{10.12775/LLP.2016.002}.
+
+\bibitem{ongaratto2026dynamic}
+R.~Ongaratto and H.~van Ditmarsch.
+\newblock The dynamic turn in paraconsistency.
+\newblock arXiv:\href{https://arxiv.org/abs/2607.19906}{\nolinkurl{2607.19906}}, 2026.
+
+\bibitem{priest2008manyvalued}
+G.~Priest.
+\newblock Many-valued modal logics: A simple approach.
+\newblock {\em The Review of Symbolic Logic}, 1(2):190--203, 2008.
+\newblock \doi{10.1017/S1755020308080179}.
+
+\bibitem{rivieccio2014bilattice}
+U.~Rivieccio.
+\newblock Bilattice public announcement logic.
+\newblock In R.~Gor{\'e}, B.~Kooi, and A.~Kurucz, editors, {\em Advances in Modal Logic}, volume~10, pages 459--477. College Publications, 2014.
+
+\bibitem{santos2020four}
+Y.~D. Santos.
+\newblock A four-valued dynamic epistemic logic.
+\newblock {\em Journal of Logic, Language and Information}, 29(4):451--489, 2020.
+\newblock \doi{10.1007/s10849-020-09313-8}.
+
+\bibitem{sedlar2016propositional}
+I.~Sedl{\'a}r.
+\newblock Propositional dynamic logic with Belnapian truth values.
+\newblock In L.~Beklemishev, S.~Demri, and A.~M{\'a}t{\'e}, editors, {\em Advances in Modal Logic}, volume~11, pages 503--519. College Publications, 2016.
+
+\bibitem{speranski2022modal}
+S.~O. Speranski.
+\newblock Modal bilattice logic and its extensions.
+\newblock {\em Algebra and Logic}, 60(6):407--424, 2022.
+\newblock \doi{10.1007/s10469-022-09667-x}.
+
+\bibitem{tarski1955lattice}
+A.~Tarski.
+\newblock A lattice-theoretical fixpoint theorem and its applications.
+\newblock {\em Pacific Journal of Mathematics}, 5(2):285--309, 1955.
+\newblock \doi{10.2140/pjm.1955.5.285}.
+
+\bibitem{vanbenthem2006logics}
+J.~van Benthem, J.~van Eijck, and B.~Kooi.
+\newblock Logics of communication and change.
+\newblock {\em Information and Computation}, 204(11):1620--1662, 2006.
+\newblock \doi{10.1016/j.ic.2006.04.006}.
+
+\bibitem{vanditmarsch2005assignments}
+H.~P. van Ditmarsch, W.~van der Hoek, and B.~P. Kooi.
+\newblock Dynamic epistemic logic with assignment.
+\newblock In {\em Proceedings of the Fourth International Joint Conference on Autonomous Agents and Multiagent Systems (AAMAS)}, pages 141--148. ACM, 2005.
+\newblock \doi{10.1145/1082473.1082495}.
+
+\bibitem{vanditmarsch2008semantic}
+H.~van Ditmarsch and B.~Kooi.
+\newblock Semantic results for ontic and epistemic change.
+\newblock In {\em Logic and the Foundations of Game and Decision Theory (LOFT 7)}, pages 87--117. Amsterdam University Press, 2008.
+\newblock \doi{10.5117/9789089640260-3}. arXiv:\href{https://arxiv.org/abs/cs/0610093}{\nolinkurl{cs/0610093}}.
+
+\bibitem{vanditmarsch2012complexity}
+H.~van Ditmarsch, A.~Herzig, and T.~de Lima.
+\newblock Public announcements, public assignments and the complexity of their logic.
+\newblock {\em Journal of Applied Non-Classical Logics}, 22(3):249--273, 2012.
+\newblock \doi{10.1080/11663081.2012.705964}.
+
+\end{thebibliography}
+
+\end{document}

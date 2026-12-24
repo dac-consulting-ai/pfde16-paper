@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use this software or preprint, please cite it using the metadata below."
+title: "Simultaneous Signed Assignments in a Four-Valued Modal Logic: Reduction, Countermodel Size, and Complexity"
+version: "1.0.0"
+date-released: "2026-12-24"
+authors:
+  - family-names: "Santori"
+    given-names: "Thomas"
+    orcid: "https://orcid.org/0009-0002-8132-7242"
+    affiliation: "dac. consulting"
+    email: "thomas@dac.consulting"
+repository-code: "https://github.com/dac-consulting-ai/pfde16-paper"
+license: "MIT"
+keywords:
+  - four-valued modal logic
+  - Belnap-Dunn semantics
+  - simultaneous assignments
+  - dynamic epistemic logic
+  - countermodel size
+  - PSPACE-completeness

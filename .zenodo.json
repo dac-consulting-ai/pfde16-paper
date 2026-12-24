@@ -1,0 +1,23 @@
+{
+  "title": "Simultaneous Signed Assignments in a Four-Valued Modal Logic: Reduction, Countermodel Size, and Complexity",
+  "upload_type": "software",
+  "version": "1.0.0",
+  "creators": [
+    {
+      "name": "Santori, Thomas",
+      "affiliation": "dac. consulting",
+      "orcid": "0009-0002-8132-7242"
+    }
+  ],
+  "description": "Reproducible LaTeX manuscript and dependency-free Python 3.10+ finite verification suite for Simultaneous Signed Assignments in a Four-Valued Modal Logic: Reduction, Countermodel Size, and Complexity.",
+  "access_right": "open",
+  "license": "MIT",
+  "keywords": [
+    "four-valued modal logic",
+    "Belnap-Dunn semantics",
+    "simultaneous assignments",
+    "dynamic epistemic logic",
+    "countermodel size",
+    "PSPACE-completeness"
+  ]
+}

@@ -1,0 +1,374 @@
+{
+  "schema_version": "1.0.0",
+  "modal_convention": "forall/forall self-dual unanimity box on arbitrary Kripke-Belnap frames (W != empty, R_a subseteq W^2)",
+  "section_3_basic_properties": {
+    "self_duality_2world_checks": 1536,
+    "self_duality_2world_failures": 0,
+    "all_N_reflexive_singleton_formulas_checked": 100,
+    "all_N_reflexive_singleton_failures": 0,
+    "dead_end_Ka_value": "B",
+    "two_successor_TF_Ka_value": "N",
+    "epistemic_dependence_witness_verified": true,
+    "paraconsistency_verified": true,
+    "paracompleteness_with_premise_q_verified": true
+  },
+  "section_4_suites_AB": {
+    "suite_A_1agent": {
+      "formulas": 9,
+      "signed_checks": 147456,
+      "classical_K_checks": 147456,
+      "signed_failures": 0,
+      "classical_K_failures": 0
+    },
+    "suite_B_2agent_complement": {
+      "formulas": 6,
+      "action_depths": [
+        4,
+        4,
+        1,
+        2,
+        2,
+        3
+      ],
+      "signed_checks": 98304,
+      "classical_K_checks": 98304,
+      "signed_failures": 0,
+      "classical_K_failures": 0
+    },
+    "combined_targeted_signed_checks": 245760,
+    "combined_targeted_failures": 0
+  },
+  "section_4_suite_C_independent_2agent": {
+    "independent_2agent_pointed_models": 131072,
+    "formulas": 3,
+    "bitmask_vs_object_spot_check": {
+      "models": 4,
+      "pointed_models": 8,
+      "signed_comparisons": 48,
+      "failures": 0
+    },
+    "signed_checks": 786432,
+    "signed_failures": 0,
+    "mutation_wrong_outer_rneg_failures_on_SDp": 45056
+  },
+  "section_4_normal_form_and_dag": {
+    "one_action_normal_form": {
+      "instances": {
+        "J": {
+          "pointed_models": 512,
+          "signed_checks": 1024,
+          "failures": 0,
+          "sequential_mutation_divergences": 0
+        },
+        "swap_signs": {
+          "pointed_models": 512,
+          "signed_checks": 1024,
+          "failures": 0,
+          "sequential_mutation_divergences": 224
+        }
+      },
+      "total_signed_checks": 2048,
+      "total_failures": 0
+    },
+    "dag_translation": {
+      "duplication_formula_k12_tree_nodes": 8191,
+      "duplication_formula_k12_distinct_subformulas": 13,
+      "duplication_formula_k12_reachable_python_objects": 13,
+      "duplication_formula_k12_conjunctions_left_is_right": 12,
+      "flat_key_interning_scaling_dynamic": {
+        "k=8": {
+          "reachable_python_objects": 9,
+          "conjunctions_left_is_right": 8,
+          "intern_lookups": 10,
+          "intern_allocations": 9
+        },
+        "k=12": {
+          "reachable_python_objects": 13,
+          "conjunctions_left_is_right": 12,
+          "intern_lookups": 14,
+          "intern_allocations": 13
+        },
+        "k=16": {
+          "reachable_python_objects": 17,
+          "conjunctions_left_is_right": 16,
+          "intern_lookups": 18,
+          "intern_allocations": 17
+        },
+        "k=18": {
+          "reachable_python_objects": 19,
+          "conjunctions_left_is_right": 18,
+          "intern_lookups": 20,
+          "intern_allocations": 19
+        }
+      },
+      "flat_key_interning_scaling_shared_static_unfolded_occurrences": {
+        "k=8": {
+          "shared_input_distinct_objects": 9,
+          "unfolded_input_occurrences": 511,
+          "reachable_output_python_objects": 9,
+          "intern_lookups": 511,
+          "intern_allocations": 9
+        },
+        "k=12": {
+          "shared_input_distinct_objects": 13,
+          "unfolded_input_occurrences": 8191,
+          "reachable_output_python_objects": 13,
+          "intern_lookups": 8191,
+          "intern_allocations": 13
+        }
+      }
+    },
+    "edge_witnesses": {
+      "nested_r_neg_IIp_at_pT_verified": true,
+      "positive_support_non_congruence_under_negation_verified": true,
+      "static_single_formula_separation_Jp_at_pT_verified": true
+    }
+  },
+  "proposition_1_static_linear_countermodels": {
+    "invalid_static_consequences_tested": 500,
+    "source_model_worlds": 6,
+    "max_boxes_in_conclusion": 4,
+    "max_extracted_tree_worlds": 5,
+    "all_within_1_plus_boxes_bound": true,
+    "failures": 0
+  },
+  "theorem_2_single_agent_exponential_lower_bound": {
+    "atoms": 2,
+    "agents": 1,
+    "fixed_actions": 2,
+    "serial_witnesses": true,
+    "max_n_verified": 10,
+    "max_worlds_verified": 2047,
+    "dag_cross_checked_up_to_n": 5,
+    "witnesses": {
+      "n=1": {
+        "worlds": 3,
+        "min_worlds_lower_bound": 2,
+        "serial": true,
+        "root_final_val4_x": "T",
+        "dag_cross_checked": true
+      },
+      "n=2": {
+        "worlds": 7,
+        "min_worlds_lower_bound": 4,
+        "serial": true,
+        "root_final_val4_x": "T",
+        "dag_cross_checked": true
+      },
+      "n=3": {
+        "worlds": 15,
+        "min_worlds_lower_bound": 8,
+        "serial": true,
+        "root_final_val4_x": "T",
+        "dag_cross_checked": true
+      },
+      "n=4": {
+        "worlds": 31,
+        "min_worlds_lower_bound": 16,
+        "serial": true,
+        "root_final_val4_x": "T",
+        "dag_cross_checked": true
+      },
+      "n=5": {
+        "worlds": 63,
+        "min_worlds_lower_bound": 32,
+        "serial": true,
+        "root_final_val4_x": "T",
+        "dag_cross_checked": true
+      },
+      "n=6": {
+        "worlds": 127,
+        "min_worlds_lower_bound": 64,
+        "serial": true,
+        "root_final_val4_x": "T",
+        "dag_cross_checked": false
+      },
+      "n=7": {
+        "worlds": 255,
+        "min_worlds_lower_bound": 128,
+        "serial": true,
+        "root_final_val4_x": "T",
+        "dag_cross_checked": false
+      },
+      "n=8": {
+        "worlds": 511,
+        "min_worlds_lower_bound": 256,
+        "serial": true,
+        "root_final_val4_x": "T",
+        "dag_cross_checked": false
+      },
+      "n=9": {
+        "worlds": 1023,
+        "min_worlds_lower_bound": 512,
+        "serial": true,
+        "root_final_val4_x": "T",
+        "dag_cross_checked": false
+      },
+      "n=10": {
+        "worlds": 2047,
+        "min_worlds_lower_bound": 1024,
+        "serial": true,
+        "root_final_val4_x": "T",
+        "dag_cross_checked": false
+      }
+    },
+    "exhaustive_small_frame_search_full_space": {
+      "total_below_bound_configurations_checked": 2101312,
+      "below_bound_countermodels_found": 0,
+      "breakdown": {
+        "n=1_size=1": {
+          "configurations_checked": 32,
+          "countermodels_found": 0
+        },
+        "n=1_size=2": {
+          "configurations_checked": 4096,
+          "countermodels_found": 22
+        },
+        "n=2_size=1": {
+          "configurations_checked": 32,
+          "countermodels_found": 0
+        },
+        "n=2_size=2": {
+          "configurations_checked": 4096,
+          "countermodels_found": 0
+        },
+        "n=2_size=3": {
+          "configurations_checked": 2097152,
+          "countermodels_found": 0
+        }
+      }
+    },
+    "exhaustive_small_frame_search_monotone_reduced": {
+      "total_below_bound_configurations_checked": 33040,
+      "below_bound_countermodels_found": 0,
+      "breakdown": {
+        "n=1_size=1": {
+          "configurations_checked": 8,
+          "countermodels_found": 0
+        },
+        "n=1_size=2": {
+          "configurations_checked": 256,
+          "countermodels_found": 10
+        },
+        "n=2_size=1": {
+          "configurations_checked": 8,
+          "countermodels_found": 0
+        },
+        "n=2_size=2": {
+          "configurations_checked": 256,
+          "countermodels_found": 0
+        },
+        "n=2_size=3": {
+          "configurations_checked": 32768,
+          "countermodels_found": 0
+        }
+      }
+    }
+  },
+  "proposition_2_positive_only_multi_agent_lower_bound": {
+    "atoms": 4,
+    "agents": 2,
+    "fixed_actions": 3,
+    "modifies_positive_components_only": true,
+    "max_n_verified": 8,
+    "max_worlds_verified": 2303,
+    "dag_cross_checked_up_to_n": 4,
+    "witnesses": {
+      "n=1": {
+        "worlds": 3,
+        "min_worlds_lower_bound": 2,
+        "root_supports_P_n_x": true,
+        "root_fails_P_n_y": true,
+        "dag_cross_checked": true
+      },
+      "n=2": {
+        "worlds": 11,
+        "min_worlds_lower_bound": 4,
+        "root_supports_P_n_x": true,
+        "root_fails_P_n_y": true,
+        "dag_cross_checked": true
+      },
+      "n=3": {
+        "worlds": 31,
+        "min_worlds_lower_bound": 8,
+        "root_supports_P_n_x": true,
+        "root_fails_P_n_y": true,
+        "dag_cross_checked": true
+      },
+      "n=4": {
+        "worlds": 79,
+        "min_worlds_lower_bound": 16,
+        "root_supports_P_n_x": true,
+        "root_fails_P_n_y": true,
+        "dag_cross_checked": true
+      },
+      "n=5": {
+        "worlds": 191,
+        "min_worlds_lower_bound": 32,
+        "root_supports_P_n_x": true,
+        "root_fails_P_n_y": true,
+        "dag_cross_checked": false
+      },
+      "n=6": {
+        "worlds": 447,
+        "min_worlds_lower_bound": 64,
+        "root_supports_P_n_x": true,
+        "root_fails_P_n_y": true,
+        "dag_cross_checked": false
+      },
+      "n=7": {
+        "worlds": 1023,
+        "min_worlds_lower_bound": 128,
+        "root_supports_P_n_x": true,
+        "root_fails_P_n_y": true,
+        "dag_cross_checked": false
+      },
+      "n=8": {
+        "worlds": 2303,
+        "min_worlds_lower_bound": 256,
+        "root_supports_P_n_x": true,
+        "root_fails_P_n_y": true,
+        "dag_cross_checked": false
+      }
+    }
+  },
+  "theorem_3_pspace_qbf_reduction": {
+    "qbfs_tested": 1200,
+    "variables_range": "n=1..5 (240 random QBFs per n)",
+    "true_qbfs": 236,
+    "false_qbfs": 964,
+    "disagreements": 0,
+    "object_and_dag_cross_checks_n1_to_3": 60,
+    "object_and_dag_cross_check_failures": 0
+  },
+  "proposition_3_finite_frame_monotone_iteration": {
+    "random_frames_checked": 100,
+    "monotonicity_violations": 0,
+    "bound_2mW_violations": 0,
+    "top_all_B_changes_observed": 0,
+    "pure_replacement_dead_end_and_serial_passed": true,
+    "exact_2mn_chain_witness_pairs_verified": 20,
+    "accum_neg_unanimity": {
+      "two_world_identity_frame_checks": 32,
+      "two_world_identity_frame_failures": 0,
+      "dead_end_N_yields_B_diverges_from_local_N": true,
+      "distinct_successor_F_stays_T_diverges_from_local_B": true
+    }
+  },
+  "random_4world_checks": {
+    "models_tested": 500,
+    "formulas_drawn": 2500,
+    "action_depth_distribution": {
+      "depth_0_static": 903,
+      "depth_1": 1086,
+      "depth_2_plus": 511
+    },
+    "signed_checks": 20000,
+    "classical_K_checks": 20000,
+    "dag_checks": 20000,
+    "doubled_public_assignment_oracle_checks": 500,
+    "self_duality_checks": 10000,
+    "total_failures": 0
+  },
+  "total_failures": 0
+}
